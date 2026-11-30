@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Weekly Crypto & Forex Market Hub</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
   <style>
     body { background-color: #0b0f19; color: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; }
     .card { background: #131b2e; border: 1px solid #1e293b; border-radius: 0.75rem; }
@@ -28,6 +29,18 @@
         <div><span class="text-slate-400">Next Scheduled Update:</span> <strong id="next-updated" class="text-indigo-400">Loading...</strong></div>
       </div>
     </header>
+
+    <!-- Interactive Price Chart -->
+    <section class="card p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 id="chart-title" class="text-lg font-semibold">BTC / USD — 90-Day Price History</h2>
+          <p class="text-xs text-slate-400">Click any asset button below or click a market card to switch charts.</p>
+        </div>
+        <div id="chart-tabs" class="flex flex-wrap gap-1.5"></div>
+      </div>
+      <div id="price-chart" class="w-full h-72 rounded-lg overflow-hidden"></div>
+    </section>
 
     <!-- Multi-Asset Converter -->
     <section class="card p-6">
@@ -81,6 +94,10 @@
 
   <script>
     let marketRatesUsd = { USD: 1 };
+    let historySeriesMap = {};
+    let chartInstance = null;
+    let areaSeries = null;
+    let activeSymbol = 'BTC';
 
     async function initDashboard() {
       let snapshot;
@@ -89,40 +106,15 @@
         if (!res.ok) throw new Error('rates.json not found');
         snapshot = await res.json();
       } catch (err) {
-        console.warn('Loading live fallback data:', err.message);
-        snapshot = await fetchLiveFallback();
+        console.warn('Could not load rates.json:', err.message);
+        return;
       }
 
+      historySeriesMap = snapshot.history || {};
       renderTimestamps(snapshot);
       renderAssets(snapshot);
       setupConverter(snapshot);
-    }
-
-    async function fetchLiveFallback() {
-      const [cRes, fRes] = await Promise.all([
-        fetch('https://api.binance.com/api/v3/ticker/24hr?symbols=["BTCUSDT","ETHUSDT","SOLUSDT","XRPUSDT"]'),
-        fetch('https://api.frankfurter.app/latest?from=USD&to=PHP,EUR,JPY,GBP,SGD')
-      ]);
-      const cRaw = await cRes.json();
-      const fRaw = await fRes.json();
-      const mapNames = { BTCUSDT: ['BTC', 'Bitcoin'], ETHUSDT: ['ETH', 'Ethereum'], SOLUSDT: ['SOL', 'Solana'], XRPUSDT: ['XRP', 'XRP'] };
-
-      return {
-        updatedAt: new Date().toISOString(),
-        nextUpdateAt: new Date(Date.now() + 7 * 86400000).toISOString(),
-        crypto: cRaw.map(c => ({
-          symbol: mapNames[c.symbol][0],
-          name: mapNames[c.symbol][1],
-          priceUsd: parseFloat(c.lastPrice),
-          weeklyChangePct: parseFloat(c.priceChangePercent)
-        })),
-        forex: Object.entries(fRaw.rates).map(([currency, ratePerUsd]) => ({
-          currency,
-          name: currency,
-          ratePerUsd,
-          weeklyChangePct: 0
-        }))
-      };
+      setupChart(snapshot);
     }
 
     function renderTimestamps(snapshot) {
@@ -145,7 +137,7 @@
       cryptoGrid.innerHTML = snapshot.crypto.map(coin => {
         marketRatesUsd[coin.symbol] = coin.priceUsd;
         return `
-          <div class="card p-4 hover:border-indigo-500/50 transition cursor-pointer" onclick="selectInConverter('${coin.symbol}')">
+          <div class="card p-4 hover:border-indigo-500/50 transition cursor-pointer" onclick="handleAssetClick('${coin.symbol}')">
             <div class="flex items-center justify-between">
               <div>
                 <span class="font-bold text-base">${coin.symbol}</span>
@@ -162,7 +154,7 @@
       forexGrid.innerHTML = snapshot.forex.map(fx => {
         marketRatesUsd[fx.currency] = 1 / fx.ratePerUsd;
         return `
-          <div class="card p-4 hover:border-indigo-500/50 transition cursor-pointer" onclick="selectInConverter('${fx.currency}')">
+          <div class="card p-4 hover:border-indigo-500/50 transition cursor-pointer" onclick="handleAssetClick('${fx.currency}')">
             <div class="flex items-center justify-between">
               <div>
                 <span class="font-bold text-base">USD/${fx.currency}</span>
@@ -175,6 +167,64 @@
         `;
       }).join('');
     }
+
+    function setupChart(snapshot) {
+      const container = document.getElementById('price-chart');
+      chartInstance = LightweightCharts.createChart(container, {
+        autoSize: true,
+        layout: {
+          background: { color: '#0f172a' },
+          textColor: '#94a3b8'
+        },
+        grid: {
+          vertLines: { color: '#1e293b' },
+          horzLines: { color: '#1e293b' }
+        },
+        rightPriceScale: { borderColor: '#1e293b' },
+        timeScale: { borderColor: '#1e293b' }
+      });
+
+      areaSeries = chartInstance.addSeries(LightweightCharts.AreaSeries, {
+        lineColor: '#6366f1',
+        topColor: 'rgba(99, 102, 241, 0.35)',
+        bottomColor: 'rgba(99, 102, 241, 0.02)',
+        lineWidth: 2
+      });
+
+      const symbols = [
+        ...snapshot.crypto.map(c => c.symbol),
+        ...snapshot.forex.map(f => f.currency)
+      ];
+
+      const tabsEl = document.getElementById('chart-tabs');
+      tabsEl.innerHTML = symbols.map(sym => `
+        <button data-sym="${sym}" onclick="switchChartSymbol('${sym}')"
+          class="chart-tab px-2.5 py-1 rounded text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">
+          ${sym}
+        </button>
+      `).join('');
+
+      switchChartSymbol('BTC');
+    }
+
+    window.switchChartSymbol = (symbol) => {
+      activeSymbol = symbol;
+      const isCrypto = ['BTC', 'ETH', 'SOL', 'XRP'].includes(symbol);
+      document.getElementById('chart-title').textContent = isCrypto
+        ? `${symbol} / USD — 90-Day Price History`
+        : `USD / ${symbol} — 90-Day Exchange Rate History`;
+
+      document.querySelectorAll('.chart-tab').forEach(btn => {
+        const active = btn.dataset.sym === symbol;
+        btn.className = active
+          ? 'chart-tab px-2.5 py-1 rounded text-xs font-medium bg-indigo-600 text-white'
+          : 'chart-tab px-2.5 py-1 rounded text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700';
+      });
+
+      const seriesData = historySeriesMap[symbol] || [];
+      areaSeries.setData(seriesData);
+      chartInstance.timeScale().fitContent();
+    };
 
     function setupConverter(snapshot) {
       const options = [
@@ -214,9 +264,10 @@
         calculate();
       });
 
-      window.selectInConverter = (code) => {
+      window.handleAssetClick = (code) => {
         fromSelect.value = code;
         calculate();
+        switchChartSymbol(code);
       };
 
       calculate();
