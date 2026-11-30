@@ -15,16 +15,15 @@ async function updateWeeklyRates() {
     }
   }
 
-  const cryptoSymbols = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'XRPUSDT'];
   const forexTargets = ['PHP', 'EUR', 'JPY', 'GBP', 'SGD'];
 
   const [cryptoRes, forexRes] = await Promise.all([
-    fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${JSON.stringify(cryptoSymbols)}`),
+    fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin,ethereum,solana,ripple&order=market_cap_desc&per_page=4&page=1&sparkline=false&price_change_percentage=7d'),
     fetch(`https://api.frankfurter.app/latest?from=USD&to=${forexTargets.join(',')}`)
   ]);
 
   if (!cryptoRes.ok || !forexRes.ok) {
-    throw new Error(`API fetch failed: Binance=${cryptoRes.status}, Frankfurter=${forexRes.status}`);
+    throw new Error(`API fetch failed: CoinGecko=${cryptoRes.status}, Frankfurter=${forexRes.status}`);
   }
 
   const cryptoRaw = await cryptoRes.json();
@@ -37,27 +36,20 @@ async function updateWeeklyRates() {
     });
   }
 
-  const cryptoNames = {
-    BTCUSDT: { code: 'BTC', name: 'Bitcoin' },
-    ETHUSDT: { code: 'ETH', name: 'Ethereum' },
-    SOLUSDT: { code: 'SOL', name: 'Solana' },
-    XRPUSDT: { code: 'XRP', name: 'XRP' }
-  };
-
   const crypto = cryptoRaw.map(item => {
-    const info = cryptoNames[item.symbol] || { code: item.symbol, name: item.symbol };
-    const priceUsd = parseFloat(item.lastPrice);
-    const prevPrice = prevCryptoMap[info.code];
-    const weeklyChangePct = prevPrice
-      ? (((priceUsd - prevPrice) / prevPrice) * 100)
-      : parseFloat(item.priceChangePercent);
+    const symbol = item.symbol.toUpperCase();
+    const priceUsd = Number(item.current_price);
+    const prevPrice = prevCryptoMap[symbol];
+    const weeklyChangePct = typeof item.price_change_percentage_7d_in_currency === 'number'
+      ? item.price_change_percentage_7d_in_currency
+      : (prevPrice ? (((priceUsd - prevPrice) / prevPrice) * 100) : 0);
 
     return {
-      symbol: info.code,
-      name: info.name,
+      symbol,
+      name: item.name,
       priceUsd,
       weeklyChangePct: Number(weeklyChangePct.toFixed(2)),
-      volume24hUsd: Math.round(parseFloat(item.quoteVolume))
+      volume24hUsd: Math.round(Number(item.total_volume || 0))
     };
   });
 
