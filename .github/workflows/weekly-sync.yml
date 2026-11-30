@@ -1,0 +1,31 @@
+name: Weekly Market Data Sync
+
+on:
+  schedule:
+    - cron: '0 0 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-rates:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Fetch weekly Crypto & Forex rates
+        run: node scripts/fetch-rates.js
+
+      - name: Commit and push updated rates.json
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add rates.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "chore: update weekly crypto and forex rates" && git push)
