@@ -1,727 +1,228 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PulseFX & Crypto — Live Financial Data Prototype</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter & JetBrains Mono -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                    },
-                    colors: {
-                        slate: {
-                            850: '#151e32',
-                            950: '#0a0f1d',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        /* Custom scrollbar for dark theme */
-        ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #0a0f1d;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #1e293b;
-            border-radius: 9999px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #334155;
-        }
-        @keyframes pulse-ring {
-            0% { transform: scale(0.85); opacity: 0.8; }
-            50% { transform: scale(1.15); opacity: 0.3; }
-            100% { transform: scale(0.85); opacity: 0.8; }
-        }
-        .status-pulse {
-            animation: pulse-ring 2s infinite ease-in-out;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weekly Crypto & Forex Market Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background-color: #0b0f19; color: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; }
+    .card { background: #131b2e; border: 1px solid #1e293b; border-radius: 0.75rem; }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+<body class="min-h-screen p-4 md:p-8">
+  <div class="max-w-6xl mx-auto space-y-6">
 
-    <!-- Top Navigation & Status Bar -->
-    <header class="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/80">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                
-                <!-- Brand & Title -->
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                        </svg>
-                    </div>
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">PulseFX & Crypto</h1>
-                            <span class="px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-indigo-500/15 text-indigo-400 border border-indigo-500/30">Live API Prototype</span>
-                        </div>
-                        <p class="text-xs text-slate-400">Real-time Binance Public Stream & Frankfurter ECB Forex Rates</p>
-                    </div>
-                </div>
-
-                <!-- Connection Status, Cache Timestamp & Manual Refresh -->
-                <div class="flex flex-wrap items-center gap-3">
-                    <!-- Connection Pill -->
-                    <div id="connection-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-medium">
-                        <span class="relative flex h-2.5 w-2.5">
-                            <span id="status-ping" class="status-pulse absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                            <span id="status-dot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-                        </span>
-                        <span id="status-text" class="text-slate-300">Connecting...</span>
-                    </div>
-
-                    <!-- Cache / Sync Timestamp -->
-                    <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-400">
-                        <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <span>Synced: <strong id="last-updated" class="text-slate-200 font-mono font-normal">--:--:--</strong></span>
-                    </div>
-
-                    <!-- Refresh Button with Countdown -->
-                    <button id="refresh-btn" onclick="manualRefresh()" class="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs font-semibold transition-all shadow-md shadow-indigo-600/20 cursor-pointer">
-                        <svg id="refresh-icon" class="w-3.5 h-3.5 transition-transform duration-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                        </svg>
-                        <span>Refresh (<span id="countdown-timer" class="font-mono">30</span>s)</span>
-                    </button>
-                </div>
-            </div>
+    <!-- Header -->
+    <header class="card p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Weekly Market Snapshot</span>
         </div>
+        <h1 class="text-2xl md:text-3xl font-bold mt-1">Crypto & Forex Rates</h1>
+        <p class="text-slate-400 text-sm mt-1">Updated automatically every week via scheduled snapshot.</p>
+      </div>
+      <div class="text-xs text-slate-300 bg-slate-900/80 border border-slate-800 rounded-lg p-3.5 space-y-1">
+        <div><span class="text-slate-400">Last Updated:</span> <strong id="last-updated">Loading...</strong></div>
+        <div><span class="text-slate-400">Next Scheduled Update:</span> <strong id="next-updated" class="text-indigo-400">Loading...</strong></div>
+      </div>
     </header>
 
-    <!-- Non-blocking Alert Banner (Hidden by default) -->
-    <div id="alert-banner" class="hidden max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 mt-4">
-        <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs sm:text-sm">
-            <div class="flex items-center gap-2.5">
-                <svg class="w-5 h-5 shrink-0 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                </svg>
-                <span id="alert-message">Notice message goes here.</span>
-            </div>
-            <button onclick="dismissAlert()" class="text-amber-400 hover:text-amber-200 p-1 rounded-lg">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-            </button>
+    <!-- Multi-Asset Converter -->
+    <section class="card p-6">
+      <h2 class="text-lg font-semibold mb-4">Weekly Rate Converter</h2>
+      <div class="grid grid-cols-1 md:grid-cols-11 gap-3 items-end">
+        <div class="md:col-span-4">
+          <label class="block text-xs text-slate-400 mb-1">Amount</label>
+          <input id="conv-amount" type="number" value="1" min="0" step="any"
+            class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3.5 py-2.5 text-white focus:outline-none focus:border-indigo-500" />
         </div>
-    </div>
-
-    <!-- Main Dashboard Container -->
-    <main class="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 space-y-8">
-
-        <!-- Interactive Multi-Asset Instant Converter -->
-        <section class="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 sm:p-6 shadow-xl">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
-                <div>
-                    <h2 class="text-base sm:text-lg font-semibold text-white flex items-center gap-2">
-                        <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-                        </svg>
-                        Instant Multi-Asset Converter
-                    </h2>
-                    <p class="text-xs text-slate-400">Cross-convert seamlessly between Crypto (BTC, ETH, SOL, XRP) and Fiat (USD, PHP, EUR, JPY, GBP)</p>
-                </div>
-                <div class="text-xs font-mono text-slate-400 bg-slate-950/70 px-3 py-1.5 rounded-xl border border-slate-800/80">
-                    Unit Rate: <span id="converter-unit-rate" class="text-cyan-400">Loading...</span>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-11 gap-4 items-end">
-                <!-- Amount Input -->
-                <div class="md:col-span-3">
-                    <label for="convert-amount" class="block text-xs font-medium text-slate-400 mb-1.5">Amount</label>
-                    <div class="relative">
-                        <input type="number" id="convert-amount" value="1" min="0" step="any" oninput="calculateConversion()"
-                            class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700/80 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 text-white font-mono text-base outline-none transition-all"
-                            placeholder="0.00">
-                    </div>
-                </div>
-
-                <!-- From Currency -->
-                <div class="md:col-span-3">
-                    <label for="convert-from" class="block text-xs font-medium text-slate-400 mb-1.5">From Asset</label>
-                    <select id="convert-from" onchange="calculateConversion()"
-                        class="w-full px-3.5 py-3 rounded-xl bg-slate-950 border border-slate-700/80 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 text-white text-sm font-medium outline-none transition-all cursor-pointer">
-                        <optgroup label="Cryptocurrencies">
-                            <option value="BTC" selected>BTC — Bitcoin</option>
-                            <option value="ETH">ETH — Ethereum</option>
-                            <option value="SOL">SOL — Solana</option>
-                            <option value="XRP">XRP — Ripple</option>
-                        </optgroup>
-                        <optgroup label="Fiat Currencies">
-                            <option value="USD">USD — US Dollar</option>
-                            <option value="PHP">PHP — Philippine Peso</option>
-                            <option value="EUR">EUR — Euro</option>
-                            <option value="JPY">JPY — Japanese Yen</option>
-                            <option value="GBP">GBP — British Pound</option>
-                        </optgroup>
-                    </select>
-                </div>
-
-                <!-- Swap Button -->
-                <div class="md:col-span-1 flex justify-center">
-                    <button onclick="swapCurrencies()" title="Swap Currencies"
-                        class="w-full md:w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 flex items-center justify-center transition-all active:scale-95 cursor-pointer">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
-                        </svg>
-                    </button>
-                </div>
-
-                <!-- To Currency -->
-                <div class="md:col-span-4">
-                    <label for="convert-to" class="block text-xs font-medium text-slate-400 mb-1.5">Converted Result</label>
-                    <div class="flex rounded-xl bg-slate-950 border border-slate-700/80 overflow-hidden focus-within:border-cyan-500 focus-within:ring-2 focus-within:ring-cyan-500/20">
-                        <div id="convert-result" class="flex-1 px-4 py-3 font-mono text-base font-semibold text-cyan-400 truncate bg-slate-950/50">
-                            0.00
-                        </div>
-                        <select id="convert-to" onchange="calculateConversion()"
-                            class="px-3 py-3 bg-slate-900 border-l border-slate-800 text-white text-sm font-semibold outline-none cursor-pointer">
-                            <optgroup label="Fiat Currencies">
-                                <option value="PHP" selected>PHP</option>
-                                <option value="USD">USD</option>
-                                <option value="EUR">EUR</option>
-                                <option value="JPY">JPY</option>
-                                <option value="GBP">GBP</option>
-                            </optgroup>
-                            <optgroup label="Cryptocurrencies">
-                                <option value="BTC">BTC</option>
-                                <option value="ETH">ETH</option>
-                                <option value="SOL">SOL</option>
-                                <option value="XRP">XRP</option>
-                            </optgroup>
-                        </select>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Search & Category Filter Controls -->
-        <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <!-- Category Tabs -->
-            <div class="inline-flex p-1 rounded-xl bg-slate-900 border border-slate-800 self-start">
-                <button onclick="setFilter('all')" id="tab-all" class="filter-tab px-4 py-2 rounded-lg text-xs font-semibold transition-all bg-indigo-600 text-white shadow cursor-pointer">
-                    All Markets (8)
-                </button>
-                <button onclick="setFilter('crypto')" id="tab-crypto" class="filter-tab px-4 py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-white cursor-pointer">
-                    Crypto (4)
-                </button>
-                <button onclick="setFilter('forex')" id="tab-forex" class="filter-tab px-4 py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-white cursor-pointer">
-                    Forex (4)
-                </button>
-            </div>
-
-            <!-- Search Bar -->
-            <div class="relative w-full sm:w-72">
-                <svg class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-                <input type="text" id="search-input" oninput="renderCards()" placeholder="Search BTC, Peso, EUR, Solana..."
-                    class="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-900 border border-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 text-sm text-white placeholder-slate-500 outline-none transition-all">
-            </div>
-        </section>
-
-        <!-- Market Cards Grid -->
-        <section id="cards-container" class="space-y-8">
-            <!-- Crypto Section -->
-            <div id="crypto-section" class="space-y-4">
-                <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
-                        Cryptocurrency Markets (Binance USDT Pairs)
-                    </h3>
-                    <span class="text-xs text-slate-500">24/7 Live Stream</span>
-                </div>
-                <div id="crypto-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <!-- Populated via JS -->
-                </div>
-            </div>
-
-            <!-- Forex Section -->
-            <div id="forex-section" class="space-y-4">
-                <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-cyan-500"></span>
-                        Fiat Foreign Exchange (USD Base • ECB Daily Reference)
-                    </h3>
-                    <span id="forex-date-label" class="text-xs text-slate-500">Reference Date: --</span>
-                </div>
-                <div id="forex-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <!-- Populated via JS -->
-                </div>
-            </div>
-
-            <!-- Empty Search State -->
-            <div id="empty-state" class="hidden text-center py-12 rounded-2xl bg-slate-900/50 border border-slate-800/80">
-                <p class="text-slate-400 text-sm">No matching currencies or crypto assets found.</p>
-                <button onclick="resetFilters()" class="mt-3 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-white transition-all cursor-pointer">
-                    Clear Search & Filters
-                </button>
-            </div>
-        </section>
-
-    </main>
-
-    <!-- Footer Architecture Note -->
-    <footer class="border-t border-slate-800/80 bg-slate-950 py-5 mt-8">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-            <p>Data Sources: <span class="text-slate-400">Binance Public REST API</span> (Crypto) & <span class="text-slate-400">Frankfurter API</span> (Fiat ECB Rates).</p>
-            <p>Client-side cache active (30s interval) • Ready for backend proxy integration.</p>
+        <div class="md:col-span-3">
+          <label class="block text-xs text-slate-400 mb-1">From</label>
+          <select id="conv-from" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2.5 text-white"></select>
         </div>
-    </footer>
+        <div class="md:col-span-1 flex justify-center">
+          <button id="swap-btn" title="Swap currencies"
+            class="w-full md:w-10 h-10 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg flex items-center justify-center text-slate-200">
+            ⇄
+          </button>
+        </div>
+        <div class="md:col-span-3">
+          <label class="block text-xs text-slate-400 mb-1">To</label>
+          <select id="conv-to" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2.5 text-white"></select>
+        </div>
+      </div>
+      <div class="mt-4 pt-4 border-t border-slate-800 flex flex-wrap items-baseline justify-between gap-2">
+        <div class="text-sm text-slate-400">Converted Value (Based on Weekly Snapshot):</div>
+        <div id="conv-result" class="text-2xl font-bold text-indigo-400">--</div>
+      </div>
+    </section>
 
-    <script>
-        /**
-         * APPLICATION STATE & CONFIGURATION
-         * Stores live market data, caching timestamps, and UI filter states.
-         */
-        const REFRESH_INTERVAL_SEC = 30;
-        let countdown = REFRESH_INTERVAL_SEC;
-        let timerInterval = null;
-        let activeCategory = 'all';
+    <!-- Crypto Section -->
+    <section>
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-semibold">Cryptocurrencies (USD)</h2>
+        <span class="text-xs text-slate-400">7-Day Change</span>
+      </div>
+      <div id="crypto-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+    </section>
 
-        // Metadata for tracked assets
-        const CRYPTO_ASSETS = [
-            { symbol: 'BTC', pair: 'BTCUSDT', name: 'Bitcoin', accent: 'from-amber-500 to-orange-600', badge: '₿' },
-            { symbol: 'ETH', pair: 'ETHUSDT', name: 'Ethereum', accent: 'from-indigo-500 to-blue-600', badge: 'Ξ' },
-            { symbol: 'SOL', pair: 'SOLUSDT', name: 'Solana', accent: 'from-purple-500 to-emerald-400', badge: '◎' },
-            { symbol: 'XRP', pair: 'XRPUSDT', name: 'Ripple', accent: 'from-cyan-500 to-slate-600', badge: '✕' }
-        ];
+    <!-- Forex Section -->
+    <section>
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-semibold">Forex Exchange Rates (vs 1 USD)</h2>
+        <span class="text-xs text-slate-400">7-Day Change</span>
+      </div>
+      <div id="forex-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"></div>
+    </section>
 
-        const FOREX_ASSETS = [
-            { symbol: 'PHP', pair: 'USD/PHP', name: 'Philippine Peso', flag: '🇵🇭', sign: '₱' },
-            { symbol: 'EUR', pair: 'USD/EUR', name: 'Euro', flag: '🇪🇺', sign: '€' },
-            { symbol: 'JPY', pair: 'USD/JPY', name: 'Japanese Yen', flag: '🇯🇵', sign: '¥' },
-            { symbol: 'GBP', pair: 'USD/GBP', name: 'British Pound', flag: '🇬🇧', sign: '£' }
-        ];
+  </div>
 
-        // In-memory data cache
-        const marketState = {
-            crypto: {}, // { BTC: { price: 0, change24h: 0, high24h: 0, low24h: 0 }, ... }
-            forex: {
-                USD: 1.0,
-                PHP: 58.50,
-                EUR: 0.92,
-                JPY: 154.0,
-                GBP: 0.79
-            },
-            forexDate: '',
-            lastFetchTime: null,
-            isLive: false
-        };
+  <script>
+    let marketRatesUsd = { USD: 1 };
 
-        /**
-         * INITIALIZATION ON WINDOW LOAD
-         */
-        window.onload = function () {
-            renderSkeletons();
-            fetchAllMarketData();
-            startCountdown();
-        };
+    async function initDashboard() {
+      let snapshot;
+      try {
+        const res = await fetch(`./rates.json?t=${Date.now()}`);
+        if (!res.ok) throw new Error('rates.json not found');
+        snapshot = await res.json();
+      } catch (err) {
+        console.warn('Loading live fallback data:', err.message);
+        snapshot = await fetchLiveFallback();
+      }
 
-        /**
-         * FETCH LIVE DATA FROM BINANCE & FRANKFURTER APIS
-         */
-        async function fetchAllMarketData() {
-            updateConnectionStatus('syncing', 'Syncing feeds...');
-            const refreshIcon = document.getElementById('refresh-icon');
-            refreshIcon.classList.add('animate-spin');
+      renderTimestamps(snapshot);
+      renderAssets(snapshot);
+      setupConverter(snapshot);
+    }
 
-            try {
-                // 1. Fetch 24hr ticker statistics from Binance Public API for BTC, ETH, SOL, XRP
-                const symbolsParam = encodeURIComponent(JSON.stringify(CRYPTO_ASSETS.map(c => c.pair)));
-                const binanceUrl = `https://api.binance.com/api/v3/ticker/24hr?symbols=${symbolsParam}`;
+    async function fetchLiveFallback() {
+      const [cRes, fRes] = await Promise.all([
+        fetch('https://api.binance.com/api/v3/ticker/24hr?symbols=["BTCUSDT","ETHUSDT","SOLUSDT","XRPUSDT"]'),
+        fetch('https://api.frankfurter.app/latest?from=USD&to=PHP,EUR,JPY,GBP,SGD')
+      ]);
+      const cRaw = await cRes.json();
+      const fRaw = await fRes.json();
+      const mapNames = { BTCUSDT: ['BTC', 'Bitcoin'], ETHUSDT: ['ETH', 'Ethereum'], SOLUSDT: ['SOL', 'Solana'], XRPUSDT: ['XRP', 'XRP'] };
 
-                // 2. Fetch latest USD base exchange rates from Frankfurter API
-                const frankfurterUrl = `https://api.frankfurter.app/latest?from=USD&to=PHP,EUR,JPY,GBP`;
+      return {
+        updatedAt: new Date().toISOString(),
+        nextUpdateAt: new Date(Date.now() + 7 * 86400000).toISOString(),
+        crypto: cRaw.map(c => ({
+          symbol: mapNames[c.symbol][0],
+          name: mapNames[c.symbol][1],
+          priceUsd: parseFloat(c.lastPrice),
+          weeklyChangePct: parseFloat(c.priceChangePercent)
+        })),
+        forex: Object.entries(fRaw.rates).map(([currency, ratePerUsd]) => ({
+          currency,
+          name: currency,
+          ratePerUsd,
+          weeklyChangePct: 0
+        }))
+      };
+    }
 
-                const [binanceRes, frankfurterRes] = await Promise.all([
-                    fetch(binanceUrl),
-                    fetch(frankfurterUrl)
-                ]);
+    function renderTimestamps(snapshot) {
+      const fmt = (iso) => new Date(iso).toLocaleDateString(undefined, {
+        year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+      document.getElementById('last-updated').textContent = fmt(snapshot.updatedAt);
+      document.getElementById('next-updated').textContent = fmt(snapshot.nextUpdateAt);
+    }
 
-                if (!binanceRes.ok || !frankfurterRes.ok) {
-                    throw new Error(`HTTP Error: Binance(${binanceRes.status}) / Frankfurter(${frankfurterRes.status})`);
-                }
+    function formatChangeBadge(pct) {
+      const isPos = pct >= 0;
+      const color = isPos ? 'text-emerald-400 bg-emerald-400/10' : 'text-rose-400 bg-rose-400/10';
+      const sign = isPos ? '+' : '';
+      return `<span class="text-xs font-semibold px-2 py-0.5 rounded ${color}">${sign}${pct.toFixed(2)}%</span>`;
+    }
 
-                const binanceData = await binanceRes.json();
-                const frankfurterData = await frankfurterRes.json();
+    function renderAssets(snapshot) {
+      const cryptoGrid = document.getElementById('crypto-grid');
+      cryptoGrid.innerHTML = snapshot.crypto.map(coin => {
+        marketRatesUsd[coin.symbol] = coin.priceUsd;
+        return `
+          <div class="card p-4 hover:border-indigo-500/50 transition cursor-pointer" onclick="selectInConverter('${coin.symbol}')">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="font-bold text-base">${coin.symbol}</span>
+                <p class="text-xs text-slate-400">${coin.name}</p>
+              </div>
+              ${formatChangeBadge(coin.weeklyChangePct)}
+            </div>
+            <div class="mt-4 text-xl font-bold">$${coin.priceUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+          </div>
+        `;
+      }).join('');
 
-                // Parse Binance response
-                binanceData.forEach(ticker => {
-                    const asset = CRYPTO_ASSETS.find(c => c.pair === ticker.symbol);
-                    if (asset) {
-                        marketState.crypto[asset.symbol] = {
-                            price: parseFloat(ticker.lastPrice),
-                            change24h: parseFloat(ticker.priceChangePercent),
-                            high24h: parseFloat(ticker.highPrice),
-                            low24h: parseFloat(ticker.lowPrice),
-                            volume: parseFloat(ticker.quoteVolume)
-                        };
-                    }
-                });
+      const forexGrid = document.getElementById('forex-grid');
+      forexGrid.innerHTML = snapshot.forex.map(fx => {
+        marketRatesUsd[fx.currency] = 1 / fx.ratePerUsd;
+        return `
+          <div class="card p-4 hover:border-indigo-500/50 transition cursor-pointer" onclick="selectInConverter('${fx.currency}')">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="font-bold text-base">USD/${fx.currency}</span>
+                <p class="text-xs text-slate-400">${fx.name}</p>
+              </div>
+              ${formatChangeBadge(fx.weeklyChangePct)}
+            </div>
+            <div class="mt-4 text-xl font-bold">${fx.ratePerUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</div>
+          </div>
+        `;
+      }).join('');
+    }
 
-                // Parse Frankfurter response
-                marketState.forex = {
-                    USD: 1.0,
-                    ...frankfurterData.rates
-                };
-                marketState.forexDate = frankfurterData.date || 'Latest';
-                document.getElementById('forex-date-label').textContent = `ECB Reference Date: ${marketState.forexDate}`;
+    function setupConverter(snapshot) {
+      const options = [
+        { code: 'USD', label: 'USD — US Dollar' },
+        ...snapshot.crypto.map(c => ({ code: c.symbol, label: `${c.symbol} — ${c.name}` })),
+        ...snapshot.forex.map(f => ({ code: f.currency, label: `${f.currency} — ${f.name}` }))
+      ];
 
-                // Update cache metadata
-                marketState.lastFetchTime = new Date();
-                marketState.isLive = true;
-                document.getElementById('last-updated').textContent = marketState.lastFetchTime.toLocaleTimeString();
+      const fromSelect = document.getElementById('conv-from');
+      const toSelect = document.getElementById('conv-to');
 
-                updateConnectionStatus('live', 'Live Connected');
-                dismissAlert();
-                renderCards();
-                calculateConversion();
+      const html = options.map(o => `<option value="${o.code}">${o.label}</option>`).join('');
+      fromSelect.innerHTML = html;
+      toSelect.innerHTML = html;
 
-            } catch (error) {
-                console.error('Data fetch failed:', error);
-                updateConnectionStatus('error', 'Feed Interrupted (Cached)');
-                showAlert('Unable to reach one or more public API endpoints. Displaying last known cached values.');
-                
-                // Populate fallback data if first load failed completely
-                if (Object.keys(marketState.crypto).length === 0) {
-                    marketState.crypto = {
-                        BTC: { price: 96420.50, change24h: 2.45, high24h: 97100, low24h: 93800, volume: 2840000000 },
-                        ETH: { price: 3412.80, change24h: -0.82, high24h: 3490, low24h: 3350, volume: 1420000000 },
-                        SOL: { price: 238.45, change24h: 5.14, high24h: 242, low24h: 224, volume: 980000000 },
-                        XRP: { price: 1.48, change24h: 1.92, high24h: 1.54, low24h: 1.41, volume: 650000000 }
-                    };
-                    renderCards();
-                    calculateConversion();
-                }
-            } finally {
-                setTimeout(() => {
-                    refreshIcon.classList.remove('animate-spin');
-                }, 400);
-            }
-        }
+      fromSelect.value = 'BTC';
+      toSelect.value = 'PHP';
 
-        /**
-         * RENDER MARKET CARDS (CRYPTO & FOREX)
-         */
-        function renderCards() {
-            const searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
-            const cryptoGrid = document.getElementById('crypto-grid');
-            const forexGrid = document.getElementById('forex-grid');
-            const cryptoSection = document.getElementById('crypto-section');
-            const forexSection = document.getElementById('forex-section');
-            const emptyState = document.getElementById('empty-state');
+      const calculate = () => {
+        const amount = parseFloat(document.getElementById('conv-amount').value) || 0;
+        const from = fromSelect.value;
+        const to = toSelect.value;
+        const usdValue = amount * marketRatesUsd[from];
+        const result = usdValue / marketRatesUsd[to];
 
-            // Filter Crypto
-            const filteredCrypto = CRYPTO_ASSETS.filter(asset => {
-                if (activeCategory === 'forex') return false;
-                return asset.symbol.toLowerCase().includes(searchQuery) ||
-                       asset.name.toLowerCase().includes(searchQuery) ||
-                       asset.pair.toLowerCase().includes(searchQuery);
-            });
+        document.getElementById('conv-result').textContent =
+          `${amount.toLocaleString()} ${from} = ${result.toLocaleString(undefined, { maximumFractionDigits: 6 })} ${to}`;
+      };
 
-            // Filter Forex
-            const filteredForex = FOREX_ASSETS.filter(asset => {
-                if (activeCategory === 'crypto') return false;
-                return asset.symbol.toLowerCase().includes(searchQuery) ||
-                       asset.name.toLowerCase().includes(searchQuery) ||
-                       asset.pair.toLowerCase().includes(searchQuery);
-            });
+      document.getElementById('conv-amount').addEventListener('input', calculate);
+      fromSelect.addEventListener('change', calculate);
+      toSelect.addEventListener('change', calculate);
+      document.getElementById('swap-btn').addEventListener('click', () => {
+        const temp = fromSelect.value;
+        fromSelect.value = toSelect.value;
+        toSelect.value = temp;
+        calculate();
+      });
 
-            // Toggle Section Visibility
-            cryptoSection.classList.toggle('hidden', filteredCrypto.length === 0);
-            forexSection.classList.toggle('hidden', filteredForex.length === 0);
-            emptyState.classList.toggle('hidden', (filteredCrypto.length + filteredForex.length) > 0);
+      window.selectInConverter = (code) => {
+        fromSelect.value = code;
+        calculate();
+      };
 
-            // Build Crypto Cards HTML
-            cryptoGrid.innerHTML = filteredCrypto.map(asset => {
-                const data = marketState.crypto[asset.symbol] || { price: 0, change24h: 0, high24h: 0, low24h: 0 };
-                const isPositive = data.change24h >= 0;
-                const badgeClasses = isPositive
-                    ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                    : 'bg-rose-500/15 text-rose-400 border-rose-500/30';
-                const arrow = isPositive ? '▲' : '▼';
+      calculate();
+    }
 
-                return `
-                    <div onclick="selectAssetInConverter('${asset.symbol}')" title="Click to convert ${asset.symbol}"
-                        class="group rounded-2xl bg-slate-900 border border-slate-800 hover:border-indigo-500/50 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-indigo-500/10 cursor-pointer">
-                        <div class="flex items-start justify-between gap-2 mb-4">
-                            <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-xl bg-gradient-to-br ${asset.accent} flex items-center justify-center text-white font-bold text-base shadow-inner">
-                                    ${asset.badge}
-                                </div>
-                                <div>
-                                    <h4 class="font-bold text-white text-sm group-hover:text-indigo-300 transition-colors">${asset.symbol}</h4>
-                                    <p class="text-xs text-slate-400">${asset.name}</p>
-                                </div>
-                            </div>
-                            <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold border ${badgeClasses}">
-                                ${arrow} ${Math.abs(data.change24h).toFixed(2)}%
-                            </span>
-                        </div>
-
-                        <div class="mb-3">
-                            <div class="text-2xl font-bold font-mono text-white tracking-tight">
-                                $${formatPrice(data.price)}
-                            </div>
-                            <div class="text-[11px] text-slate-500 mt-0.5 font-mono">
-                                ≈ ₱${formatPrice(data.price * (marketState.forex.PHP || 58.5))} PHP
-                            </div>
-                        </div>
-
-                        <div class="pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400 font-mono">
-                            <span>L: $${formatCompact(data.low24h)}</span>
-                            <span>H: $${formatCompact(data.high24h)}</span>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            // Build Forex Cards HTML
-            forexGrid.innerHTML = filteredForex.map(asset => {
-                const rate = marketState.forex[asset.symbol] || 0;
-                const inverse = rate > 0 ? (1 / rate) : 0;
-
-                return `
-                    <div onclick="selectAssetInConverter('${asset.symbol}')" title="Click to convert ${asset.symbol}"
-                        class="group rounded-2xl bg-slate-900 border border-slate-800 hover:border-cyan-500/50 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-cyan-500/10 cursor-pointer">
-                        <div class="flex items-start justify-between gap-2 mb-4">
-                            <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-xl">
-                                    ${asset.flag}
-                                </div>
-                                <div>
-                                    <h4 class="font-bold text-white text-sm group-hover:text-cyan-300 transition-colors">${asset.pair}</h4>
-                                    <p class="text-xs text-slate-400">${asset.name}</p>
-                                </div>
-                            </div>
-                            <span class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-                                FIAT
-                            </span>
-                        </div>
-
-                        <div class="mb-3">
-                            <div class="text-2xl font-bold font-mono text-white tracking-tight">
-                                ${asset.sign}${formatForexRate(rate, asset.symbol)}
-                            </div>
-                            <div class="text-[11px] text-slate-500 mt-0.5 font-mono">
-                                1 USD = ${rate.toFixed(4)} ${asset.symbol}
-                            </div>
-                        </div>
-
-                        <div class="pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400 font-mono">
-                            <span>1 ${asset.symbol} = $${inverse.toFixed(4)}</span>
-                            <span class="text-slate-500">ECB Spot</span>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        /**
-         * INTERACTIVE CONVERTER LOGIC (USD AS UNIVERSAL PIVOT)
-         */
-        function getAssetUsdValue(code) {
-            if (code === 'USD') return 1.0;
-            if (marketState.crypto[code]) {
-                return marketState.crypto[code].price;
-            }
-            if (marketState.forex[code]) {
-                // forex rates are stored as 1 USD = X Currency, so 1 Currency in USD is 1 / X
-                return 1.0 / marketState.forex[code];
-            }
-            return 0;
-        }
-
-        function calculateConversion() {
-            const amount = parseFloat(document.getElementById('convert-amount').value);
-            const fromCode = document.getElementById('convert-from').value;
-            const toCode = document.getElementById('convert-to').value;
-            const resultEl = document.getElementById('convert-result');
-            const unitRateEl = document.getElementById('converter-unit-rate');
-
-            const fromUsd = getAssetUsdValue(fromCode);
-            const toUsd = getAssetUsdValue(toCode);
-
-            if (!fromUsd || !toUsd) {
-                resultEl.textContent = 'Loading...';
-                return;
-            }
-
-            const unitRate = fromUsd / toUsd;
-            unitRateEl.textContent = `1 ${fromCode} = ${formatConvertedOutput(unitRate, toCode)} ${toCode}`;
-
-            if (isNaN(amount) || amount < 0) {
-                resultEl.textContent = '0.00';
-                return;
-            }
-
-            const converted = amount * unitRate;
-            resultEl.textContent = formatConvertedOutput(converted, toCode);
-        }
-
-        function swapCurrencies() {
-            const fromSelect = document.getElementById('convert-from');
-            const toSelect = document.getElementById('convert-to');
-            const temp = fromSelect.value;
-            fromSelect.value = toSelect.value;
-            toSelect.value = temp;
-            calculateConversion();
-        }
-
-        function selectAssetInConverter(symbol) {
-            const fromSelect = document.getElementById('convert-from');
-            const toSelect = document.getElementById('convert-to');
-            fromSelect.value = symbol;
-            if (toSelect.value === symbol) {
-                toSelect.value = symbol === 'USD' ? 'PHP' : 'USD';
-            }
-            calculateConversion();
-            // Smooth scroll to converter on mobile
-            if (window.innerWidth < 768) {
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-            }
-        }
-
-        /**
-         * FILTERING & SEARCH CONTROLS
-         */
-        function setFilter(category) {
-            activeCategory = category;
-            document.querySelectorAll('.filter-tab').forEach(btn => {
-                btn.classList.remove('bg-indigo-600', 'text-white', 'shadow');
-                btn.classList.add('text-slate-400');
-            });
-            const activeBtn = document.getElementById(`tab-${category}`);
-            activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow');
-            activeBtn.classList.remove('text-slate-400');
-            renderCards();
-        }
-
-        function resetFilters() {
-            document.getElementById('search-input').value = '';
-            setFilter('all');
-        }
-
-        /**
-         * AUTO-REFRESH COUNTDOWN & STATUS HELPERS
-         */
-        function startCountdown() {
-            if (timerInterval) clearInterval(timerInterval);
-            countdown = REFRESH_INTERVAL_SEC;
-            document.getElementById('countdown-timer').textContent = countdown;
-
-            timerInterval = setInterval(() => {
-                countdown--;
-                if (countdown <= 0) {
-                    countdown = REFRESH_INTERVAL_SEC;
-                    fetchAllMarketData();
-                }
-                document.getElementById('countdown-timer').textContent = countdown;
-            }, 1000);
-        }
-
-        function manualRefresh() {
-            countdown = REFRESH_INTERVAL_SEC;
-            document.getElementById('countdown-timer').textContent = countdown;
-            fetchAllMarketData();
-        }
-
-        function updateConnectionStatus(state, text) {
-            const dot = document.getElementById('status-dot');
-            const ping = document.getElementById('status-ping');
-            const label = document.getElementById('status-text');
-
-            label.textContent = text;
-            dot.className = 'relative inline-flex rounded-full h-2.5 w-2.5';
-            ping.className = 'status-pulse absolute inline-flex h-full w-full rounded-full opacity-75';
-
-            if (state === 'live') {
-                dot.classList.add('bg-emerald-500');
-                ping.classList.add('bg-emerald-400');
-            } else if (state === 'syncing') {
-                dot.classList.add('bg-cyan-500');
-                ping.classList.add('bg-cyan-400');
-            } else {
-                dot.classList.add('bg-amber-500');
-                ping.classList.add('bg-amber-400');
-            }
-        }
-
-        function showAlert(msg) {
-            const banner = document.getElementById('alert-banner');
-            document.getElementById('alert-message').textContent = msg;
-            banner.classList.remove('hidden');
-        }
-
-        function dismissAlert() {
-            document.getElementById('alert-banner').classList.add('hidden');
-        }
-
-        /**
-         * FORMATTING UTILITIES
-         */
-        function formatPrice(val) {
-            if (val >= 1000) return val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            if (val >= 1) return val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
-            return val.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 6 });
-        }
-
-        function formatCompact(val) {
-            if (val >= 1000) return val.toLocaleString('en-US', { maximumFractionDigits: 0 });
-            return val.toFixed(2);
-        }
-
-        function formatForexRate(rate, symbol) {
-            if (symbol === 'JPY' || symbol === 'PHP') return rate.toFixed(2);
-            return rate.toFixed(4);
-        }
-
-        function formatConvertedOutput(val, targetCode) {
-            const isCrypto = ['BTC', 'ETH', 'SOL', 'XRP'].includes(targetCode);
-            if (isCrypto) {
-                return val < 1 ? val.toFixed(6) : val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 5 });
-            }
-            return val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        }
-
-        function renderSkeletons() {
-            const skeletonCard = `
-                <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 animate-pulse">
-                    <div class="flex items-center gap-3 mb-4">
-                        <div class="w-10 h-10 rounded-xl bg-slate-800"></div>
-                        <div class="space-y-2 flex-1">
-                            <div class="h-3.5 bg-slate-800 rounded w-16"></div>
-                            <div class="h-2.5 bg-slate-800 rounded w-24"></div>
-                        </div>
-                    </div>
-                    <div class="h-7 bg-slate-800 rounded w-32 mb-3"></div>
-                    <div class="h-3 bg-slate-800 rounded w-full"></div>
-                </div>
-            `;
-            document.getElementById('crypto-grid').innerHTML = skeletonCard.repeat(4);
-            document.getElementById('forex-grid').innerHTML = skeletonCard.repeat(4);
-        }
-    </script>
+    initDashboard();
+  </script>
 </body>
 </html>
