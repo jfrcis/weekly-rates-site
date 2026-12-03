@@ -3,177 +3,177 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Weekly Crypto & Forex Market Hub</title>
+  <title>Solana (SOL) Daily Market Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
   <style>
-    body { background-color: #0b0f19; color: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; }
-    .card { background: #131b2e; border: 1px solid #1e293b; border-radius: 0.75rem; }
+    body { background-color: #090d16; color: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; }
+    .card { background: #111827; border: 1px solid #1f2937; border-radius: 0.75rem; }
+    .sol-gradient { background: linear-gradient(135deg, #9945FF 0%, #14F195 100%); }
   </style>
 </head>
 <body class="min-h-screen p-4 md:p-8">
-  <div class="max-w-6xl mx-auto space-y-6">
+  <div class="max-w-5xl mx-auto space-y-6">
 
     <!-- Header -->
     <header class="card p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-      <div>
-        <div class="flex items-center gap-2.5">
-          <span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
-          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Weekly Market Snapshot</span>
+      <div class="flex items-center gap-4">
+        <div class="w-12 h-12 rounded-xl sol-gradient flex items-center justify-center font-extrabold text-slate-950 text-lg shadow-lg">
+          SOL
         </div>
-        <h1 class="text-2xl md:text-3xl font-bold mt-1">Crypto & Forex Rates</h1>
-        <p class="text-slate-400 text-sm mt-1">Updated automatically every week via scheduled snapshot.</p>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Daily Automated Snapshot</span>
+          </div>
+          <h1 class="text-2xl md:text-3xl font-bold mt-0.5">Solana (SOL / USD)</h1>
+        </div>
       </div>
-      <div class="text-xs text-slate-300 bg-slate-900/80 border border-slate-800 rounded-lg p-3.5 space-y-1">
+
+      <div class="text-xs text-slate-300 bg-slate-950/70 border border-slate-800 rounded-lg p-3.5 space-y-1">
         <div><span class="text-slate-400">Last Updated:</span> <strong id="last-updated">Loading...</strong></div>
-        <div><span class="text-slate-400">Next Scheduled Update:</span> <strong id="next-updated" class="text-indigo-400">Loading...</strong></div>
+        <div><span class="text-slate-400">Next Daily Update:</span> <strong id="next-updated" class="text-emerald-400">Loading...</strong></div>
       </div>
     </header>
 
-    <!-- Interactive Price Chart -->
+    <!-- Key Metrics Row -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="card p-5">
+        <div class="text-xs text-slate-400 uppercase tracking-wider">SOL Price (USD)</div>
+        <div id="sol-price" class="text-2xl md:text-3xl font-bold mt-2">--</div>
+        <div id="sol-24h-badge" class="mt-2">--</div>
+      </div>
+
+      <div class="card p-5">
+        <div class="text-xs text-slate-400 uppercase tracking-wider">7-Day Performance</div>
+        <div id="sol-7d-change" class="text-2xl font-bold mt-2">--</div>
+        <div class="text-xs text-slate-400 mt-2">Rolling 7-day change</div>
+      </div>
+
+      <div class="card p-5">
+        <div class="text-xs text-slate-400 uppercase tracking-wider">24h Range (Low – High)</div>
+        <div id="sol-range" class="text-lg font-bold mt-2">--</div>
+        <div class="text-xs text-slate-400 mt-2">Intraday spread</div>
+      </div>
+
+      <div class="card p-5">
+        <div class="text-xs text-slate-400 uppercase tracking-wider">24h Volume & Market Cap</div>
+        <div id="sol-volume" class="text-lg font-bold mt-2">--</div>
+        <div id="sol-mcap" class="text-xs text-slate-400 mt-2">MCap: --</div>
+      </div>
+    </section>
+
+    <!-- Interactive Solana Price Chart -->
     <section class="card p-6">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div>
-          <h2 id="chart-title" class="text-lg font-semibold">BTC / USD — 90-Day Price History</h2>
-          <p class="text-xs text-slate-400">Click any asset button below or click a market card to switch charts.</p>
+          <h2 id="chart-title" class="text-lg font-semibold">SOL / USD — 90-Day Price History</h2>
+          <p class="text-xs text-slate-400">Hover or drag across the chart to inspect daily closing prices.</p>
         </div>
-        <div id="chart-tabs" class="flex flex-wrap gap-1.5"></div>
+        <div class="flex gap-1.5">
+          <button data-days="7" onclick="setRange(7)" class="range-btn px-3 py-1 rounded text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">7D</button>
+          <button data-days="30" onclick="setRange(30)" class="range-btn px-3 py-1 rounded text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">30D</button>
+          <button data-days="90" onclick="setRange(90)" class="range-btn px-3 py-1 rounded text-xs font-medium bg-purple-600 text-white">90D</button>
+        </div>
       </div>
-      <div id="price-chart" class="w-full h-72 rounded-lg overflow-hidden"></div>
+      <div id="price-chart" class="w-full h-80 rounded-lg overflow-hidden"></div>
     </section>
 
-    <!-- Multi-Asset Converter -->
+    <!-- SOL <-> USD Converter -->
     <section class="card p-6">
-      <h2 class="text-lg font-semibold mb-4">Weekly Rate Converter</h2>
-      <div class="grid grid-cols-1 md:grid-cols-11 gap-3 items-end">
-        <div class="md:col-span-4">
-          <label class="block text-xs text-slate-400 mb-1">Amount</label>
-          <input id="conv-amount" type="number" value="1" min="0" step="any"
-            class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3.5 py-2.5 text-white focus:outline-none focus:border-indigo-500" />
+      <h2 class="text-lg font-semibold mb-4">SOL ⇄ USD Converter</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Solana (SOL)</label>
+          <input id="input-sol" type="number" value="1" min="0" step="any"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3.5 py-2.5 text-white focus:outline-none focus:border-purple-500" />
         </div>
-        <div class="md:col-span-3">
-          <label class="block text-xs text-slate-400 mb-1">From</label>
-          <select id="conv-from" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2.5 text-white"></select>
-        </div>
-        <div class="md:col-span-1 flex justify-center">
-          <button id="swap-btn" title="Swap currencies"
-            class="w-full md:w-10 h-10 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg flex items-center justify-center text-slate-200">
-            ⇄
-          </button>
-        </div>
-        <div class="md:col-span-3">
-          <label class="block text-xs text-slate-400 mb-1">To</label>
-          <select id="conv-to" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2.5 text-white"></select>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">US Dollar (USD)</label>
+          <input id="input-usd" type="number" min="0" step="any"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-400" />
         </div>
       </div>
-      <div class="mt-4 pt-4 border-t border-slate-800 flex flex-wrap items-baseline justify-between gap-2">
-        <div class="text-sm text-slate-400">Converted Value (Based on Weekly Snapshot):</div>
-        <div id="conv-result" class="text-2xl font-bold text-indigo-400">--</div>
-      </div>
-    </section>
-
-    <!-- Crypto Section -->
-    <section>
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-lg font-semibold">Cryptocurrencies (USD)</h2>
-        <span class="text-xs text-slate-400">7-Day Change</span>
-      </div>
-      <div id="crypto-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
-    </section>
-
-    <!-- Forex Section -->
-    <section>
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-lg font-semibold">Forex Exchange Rates (vs 1 USD)</h2>
-        <span class="text-xs text-slate-400">7-Day Change</span>
-      </div>
-      <div id="forex-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"></div>
     </section>
 
   </div>
 
   <script>
-    let marketRatesUsd = { USD: 1 };
-    let historySeriesMap = {};
+    let solPriceUsd = 0;
+    let fullHistory = [];
     let chartInstance = null;
     let areaSeries = null;
-    let activeSymbol = 'BTC';
 
-    async function initDashboard() {
+    async function initSolanaHub() {
       let snapshot;
       try {
         const res = await fetch(`./rates.json?t=${Date.now()}`);
         if (!res.ok) throw new Error('rates.json not found');
         snapshot = await res.json();
       } catch (err) {
-        console.warn('Could not load rates.json:', err.message);
+        console.error('Failed to load Solana snapshot:', err);
         return;
       }
 
-      historySeriesMap = snapshot.history || {};
+      if (!snapshot.asset) {
+        document.getElementById('sol-price').textContent = 'Run workflow to sync';
+        return;
+      }
+
+      solPriceUsd = snapshot.asset.priceUsd;
+      fullHistory = snapshot.history || [];
+
       renderTimestamps(snapshot);
-      renderAssets(snapshot);
-      setupConverter(snapshot);
-      setupChart(snapshot);
+      renderMetrics(snapshot.asset);
+      setupConverter();
+      setupChart();
     }
 
     function renderTimestamps(snapshot) {
-      const fmt = (iso) => new Date(iso).toLocaleDateString(undefined, {
+      const fmt = (iso) => new Date(iso).toLocaleString(undefined, {
         year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
       });
       document.getElementById('last-updated').textContent = fmt(snapshot.updatedAt);
       document.getElementById('next-updated').textContent = fmt(snapshot.nextUpdateAt);
     }
 
-    function formatChangeBadge(pct) {
+    function formatBadge(pct, label = '24h') {
       const isPos = pct >= 0;
       const color = isPos ? 'text-emerald-400 bg-emerald-400/10' : 'text-rose-400 bg-rose-400/10';
       const sign = isPos ? '+' : '';
-      return `<span class="text-xs font-semibold px-2 py-0.5 rounded ${color}">${sign}${pct.toFixed(2)}%</span>`;
+      return `<span class="inline-block text-xs font-semibold px-2 py-0.5 rounded ${color}">${sign}${pct.toFixed(2)}% (${label})</span>`;
     }
 
-    function renderAssets(snapshot) {
-      const cryptoGrid = document.getElementById('crypto-grid');
-      cryptoGrid.innerHTML = snapshot.crypto.map(coin => {
-        marketRatesUsd[coin.symbol] = coin.priceUsd;
-        return `
-          <div class="card p-4 hover:border-indigo-500/50 transition cursor-pointer" onclick="handleAssetClick('${coin.symbol}')">
-            <div class="flex items-center justify-between">
-              <div>
-                <span class="font-bold text-base">${coin.symbol}</span>
-                <p class="text-xs text-slate-400">${coin.name}</p>
-              </div>
-              ${formatChangeBadge(coin.weeklyChangePct)}
-            </div>
-            <div class="mt-4 text-xl font-bold">$${coin.priceUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-          </div>
-        `;
-      }).join('');
-
-      const forexGrid = document.getElementById('forex-grid');
-      forexGrid.innerHTML = snapshot.forex.map(fx => {
-        marketRatesUsd[fx.currency] = 1 / fx.ratePerUsd;
-        return `
-          <div class="card p-4 hover:border-indigo-500/50 transition cursor-pointer" onclick="handleAssetClick('${fx.currency}')">
-            <div class="flex items-center justify-between">
-              <div>
-                <span class="font-bold text-base">USD/${fx.currency}</span>
-                <p class="text-xs text-slate-400">${fx.name}</p>
-              </div>
-              ${formatChangeBadge(fx.weeklyChangePct)}
-            </div>
-            <div class="mt-4 text-xl font-bold">${fx.ratePerUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</div>
-          </div>
-        `;
-      }).join('');
+    function formatCompactUsd(num) {
+      if (!num) return '--';
+      if (num >= 1e9) return `$${(num / 1e9).toFixed(2)}B`;
+      if (num >= 1e6) return `$${(num / 1e6).toFixed(2)}M`;
+      return `$${num.toLocaleString()}`;
     }
 
-    function setupChart(snapshot) {
+    function renderMetrics(asset) {
+      document.getElementById('sol-price').textContent =
+        `$${asset.priceUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById('sol-24h-badge').innerHTML = formatBadge(asset.change24hPct, '24h');
+
+      const isPos7d = asset.change7dPct >= 0;
+      const el7d = document.getElementById('sol-7d-change');
+      el7d.textContent = `${isPos7d ? '+' : ''}${asset.change7dPct.toFixed(2)}%`;
+      el7d.className = `text-2xl font-bold mt-2 ${isPos7d ? 'text-emerald-400' : 'text-rose-400'}`;
+
+      document.getElementById('sol-range').textContent =
+        `$${asset.low24hUsd.toFixed(2)} – $${asset.high24hUsd.toFixed(2)}`;
+
+      document.getElementById('sol-volume').textContent = `${formatCompactUsd(asset.volume24hUsd)} Vol`;
+      document.getElementById('sol-mcap').textContent = `MCap: ${formatCompactUsd(asset.marketCapUsd)}${asset.rank ? ` (Rank #${asset.rank})` : ''}`;
+    }
+
+    function setupChart() {
       const container = document.getElementById('price-chart');
       chartInstance = LightweightCharts.createChart(container, {
         autoSize: true,
         layout: {
-          background: { color: '#0f172a' },
+          background: { color: '#0b1120' },
           textColor: '#94a3b8'
         },
         grid: {
@@ -185,95 +185,47 @@
       });
 
       areaSeries = chartInstance.addSeries(LightweightCharts.AreaSeries, {
-        lineColor: '#6366f1',
-        topColor: 'rgba(99, 102, 241, 0.35)',
-        bottomColor: 'rgba(99, 102, 241, 0.02)',
+        lineColor: '#14F195',
+        topColor: 'rgba(20, 241, 149, 0.30)',
+        bottomColor: 'rgba(153, 69, 255, 0.03)',
         lineWidth: 2
       });
 
-      const symbols = [
-        ...snapshot.crypto.map(c => c.symbol),
-        ...snapshot.forex.map(f => f.currency)
-      ];
-
-      const tabsEl = document.getElementById('chart-tabs');
-      tabsEl.innerHTML = symbols.map(sym => `
-        <button data-sym="${sym}" onclick="switchChartSymbol('${sym}')"
-          class="chart-tab px-2.5 py-1 rounded text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">
-          ${sym}
-        </button>
-      `).join('');
-
-      switchChartSymbol('BTC');
+      setRange(90);
     }
 
-    window.switchChartSymbol = (symbol) => {
-      activeSymbol = symbol;
-      const isCrypto = ['BTC', 'ETH', 'SOL', 'XRP'].includes(symbol);
-      document.getElementById('chart-title').textContent = isCrypto
-        ? `${symbol} / USD — 90-Day Price History`
-        : `USD / ${symbol} — 90-Day Exchange Rate History`;
-
-      document.querySelectorAll('.chart-tab').forEach(btn => {
-        const active = btn.dataset.sym === symbol;
+    window.setRange = (days) => {
+      document.getElementById('chart-title').textContent = `SOL / USD — ${days}-Day Price History`;
+      document.querySelectorAll('.range-btn').forEach(btn => {
+        const active = Number(btn.dataset.days) === days;
         btn.className = active
-          ? 'chart-tab px-2.5 py-1 rounded text-xs font-medium bg-indigo-600 text-white'
-          : 'chart-tab px-2.5 py-1 rounded text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700';
+          ? 'range-btn px-3 py-1 rounded text-xs font-medium bg-purple-600 text-white'
+          : 'range-btn px-3 py-1 rounded text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700';
       });
 
-      const seriesData = historySeriesMap[symbol] || [];
-      areaSeries.setData(seriesData);
+      const sliced = fullHistory.slice(-days);
+      areaSeries.setData(sliced);
       chartInstance.timeScale().fitContent();
     };
 
-    function setupConverter(snapshot) {
-      const options = [
-        { code: 'USD', label: 'USD — US Dollar' },
-        ...snapshot.crypto.map(c => ({ code: c.symbol, label: `${c.symbol} — ${c.name}` })),
-        ...snapshot.forex.map(f => ({ code: f.currency, label: `${f.currency} — ${f.name}` }))
-      ];
+    function setupConverter() {
+      const solInput = document.getElementById('input-sol');
+      const usdInput = document.getElementById('input-usd');
 
-      const fromSelect = document.getElementById('conv-from');
-      const toSelect = document.getElementById('conv-to');
+      usdInput.value = solPriceUsd ? solPriceUsd.toFixed(2) : '';
 
-      const html = options.map(o => `<option value="${o.code}">${o.label}</option>`).join('');
-      fromSelect.innerHTML = html;
-      toSelect.innerHTML = html;
-
-      fromSelect.value = 'BTC';
-      toSelect.value = 'PHP';
-
-      const calculate = () => {
-        const amount = parseFloat(document.getElementById('conv-amount').value) || 0;
-        const from = fromSelect.value;
-        const to = toSelect.value;
-        const usdValue = amount * marketRatesUsd[from];
-        const result = usdValue / marketRatesUsd[to];
-
-        document.getElementById('conv-result').textContent =
-          `${amount.toLocaleString()} ${from} = ${result.toLocaleString(undefined, { maximumFractionDigits: 6 })} ${to}`;
-      };
-
-      document.getElementById('conv-amount').addEventListener('input', calculate);
-      fromSelect.addEventListener('change', calculate);
-      toSelect.addEventListener('change', calculate);
-      document.getElementById('swap-btn').addEventListener('click', () => {
-        const temp = fromSelect.value;
-        fromSelect.value = toSelect.value;
-        toSelect.value = temp;
-        calculate();
+      solInput.addEventListener('input', () => {
+        const sol = parseFloat(solInput.value);
+        usdInput.value = !isNaN(sol) ? (sol * solPriceUsd).toFixed(2) : '';
       });
 
-      window.handleAssetClick = (code) => {
-        fromSelect.value = code;
-        calculate();
-        switchChartSymbol(code);
-      };
-
-      calculate();
+      usdInput.addEventListener('input', () => {
+        const usd = parseFloat(usdInput.value);
+        solInput.value = !isNaN(usd) && solPriceUsd > 0 ? (usd / solPriceUsd).toFixed(6) : '';
+      });
     }
 
-    initDashboard();
+    initSolanaHub();
   </script>
 </body>
 </html>
