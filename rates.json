@@ -1,84 +1,72 @@
 {
-  "updatedAt": "2026-11-30T13:49:20.847Z",
-  "nextUpdateAt": "2026-12-07T13:49:20.847Z",
+  "updatedAt": "2026-12-03T12:55:03.695Z",
+  "nextUpdateAt": "2026-12-10T12:55:03.695Z",
   "baseCurrency": "USD",
-  "forexDate": "2026-11-27",
+  "forexDate": "2026-12-02",
   "crypto": [
     {
       "symbol": "BTC",
       "name": "Bitcoin",
-      "priceUsd": 59232,
-      "weeklyChangePct": -2.91,
-      "volume24hUsd": 24294923146
+      "priceUsd": 51195,
+      "weeklyChangePct": -13.17,
+      "volume24hUsd": 66846021259
     },
     {
       "symbol": "ETH",
       "name": "Ethereum",
-      "priceUsd": 1646.26,
-      "weeklyChangePct": -3.74,
-      "volume24hUsd": 8358336716
+      "priceUsd": 1506.62,
+      "weeklyChangePct": -10.16,
+      "volume24hUsd": 18638626279
     },
     {
       "symbol": "XRP",
       "name": "XRP",
-      "priceUsd": 0.935288,
-      "weeklyChangePct": 0.12,
-      "volume24hUsd": 1061563718
+      "priceUsd": 0.857128,
+      "weeklyChangePct": -8.37,
+      "volume24hUsd": 2406483217
     },
     {
       "symbol": "SOL",
       "name": "Solana",
-      "priceUsd": 70.83,
-      "weeklyChangePct": -1.48,
-      "volume24hUsd": 2022736778
+      "priceUsd": 63.16,
+      "weeklyChangePct": -8.97,
+      "volume24hUsd": 5605552407
     }
   ],
   "forex": [
     {
       "currency": "EUR",
       "name": "Euro",
-      "ratePerUsd": 0.91266,
-      "weeklyChangePct": 0
+      "ratePerUsd": 0.92115,
+      "weeklyChangePct": 0.93
     },
     {
       "currency": "GBP",
       "name": "British Pound",
-      "ratePerUsd": 0.76211,
-      "weeklyChangePct": 0
+      "ratePerUsd": 0.7681,
+      "weeklyChangePct": 0.79
     },
     {
       "currency": "JPY",
       "name": "Japanese Yen",
-      "ratePerUsd": 159.54,
-      "weeklyChangePct": 0
+      "ratePerUsd": 161.36,
+      "weeklyChangePct": 1.14
     },
     {
       "currency": "PHP",
       "name": "Philippine Peso",
-      "ratePerUsd": 63.729,
-      "weeklyChangePct": 0
+      "ratePerUsd": 63.989,
+      "weeklyChangePct": 0.41
     },
     {
       "currency": "SGD",
       "name": "Singapore Dollar",
-      "ratePerUsd": 1.2898,
-      "weeklyChangePct": 0
+      "ratePerUsd": 1.2947,
+      "weeklyChangePct": 0.38
     }
   ],
   "history": {
     "BTC": [
-      {
-        "time": "2026-09-02",
-        "value": 77416.4411
-      },
-      {
-        "time": "2026-09-03",
-        "value": 77297.1335
-      },
-      {
-        "time": "2026-09-04",
-        "value": 81264.7015
-      },
       {
         "time": "2026-09-05",
         "value": 79671.2577
@@ -425,22 +413,22 @@
       },
       {
         "time": "2026-11-30",
-        "value": 59223.1608
+        "value": 59962.5388
+      },
+      {
+        "time": "2026-12-01",
+        "value": 59551.7276
+      },
+      {
+        "time": "2026-12-02",
+        "value": 59632.824
+      },
+      {
+        "time": "2026-12-03",
+        "value": 51121.0581
       }
     ],
     "ETH": [
-      {
-        "time": "2026-09-02",
-        "value": 2417.6759
-      },
-      {
-        "time": "2026-09-03",
-        "value": 2390.783
-      },
-      {
-        "time": "2026-09-04",
-        "value": 2507.6483
-      },
       {
         "time": "2026-09-05",
         "value": 2456.0851
@@ -787,22 +775,22 @@
       },
       {
         "time": "2026-11-30",
-        "value": 1646.2595
+        "value": 1654.839
+      },
+      {
+        "time": "2026-12-01",
+        "value": 1663.6669
+      },
+      {
+        "time": "2026-12-02",
+        "value": 1661.8703
+      },
+      {
+        "time": "2026-12-03",
+        "value": 1503.9562
       }
     ],
     "SOL": [
-      {
-        "time": "2026-09-02",
-        "value": 99.9653
-      },
-      {
-        "time": "2026-09-03",
-        "value": 100.3906
-      },
-      {
-        "time": "2026-09-04",
-        "value": 103.9605
-      },
       {
         "time": "2026-09-05",
         "value": 101.9291
@@ -1149,22 +1137,22 @@
       },
       {
         "time": "2026-11-30",
-        "value": 70.8295
+        "value": 71.324
+      },
+      {
+        "time": "2026-12-01",
+        "value": 72.4762
+      },
+      {
+        "time": "2026-12-02",
+        "value": 72.4123
+      },
+      {
+        "time": "2026-12-03",
+        "value": 63.0591
       }
     ],
     "XRP": [
-      {
-        "time": "2026-09-02",
-        "value": 1.3515
-      },
-      {
-        "time": "2026-09-03",
-        "value": 1.3504
-      },
-      {
-        "time": "2026-09-04",
-        "value": 1.4513
-      },
       {
         "time": "2026-09-05",
         "value": 1.3987
@@ -1511,22 +1499,22 @@
       },
       {
         "time": "2026-11-30",
-        "value": 0.9353
+        "value": 0.9387
+      },
+      {
+        "time": "2026-12-01",
+        "value": 0.9422
+      },
+      {
+        "time": "2026-12-02",
+        "value": 0.9465
+      },
+      {
+        "time": "2026-12-03",
+        "value": 0.8562
       }
     ],
     "PHP": [
-      {
-        "time": "2026-09-01",
-        "value": 62.429
-      },
-      {
-        "time": "2026-09-02",
-        "value": 62.545
-      },
-      {
-        "time": "2026-09-03",
-        "value": 62.51
-      },
       {
         "time": "2026-09-04",
         "value": 62.65
@@ -1770,21 +1758,21 @@
       {
         "time": "2026-11-27",
         "value": 63.729
+      },
+      {
+        "time": "2026-11-30",
+        "value": 63.752
+      },
+      {
+        "time": "2026-12-01",
+        "value": 63.764
+      },
+      {
+        "time": "2026-12-02",
+        "value": 63.989
       }
     ],
     "EUR": [
-      {
-        "time": "2026-09-01",
-        "value": 0.86281
-      },
-      {
-        "time": "2026-09-02",
-        "value": 0.86371
-      },
-      {
-        "time": "2026-09-03",
-        "value": 0.86096
-      },
       {
         "time": "2026-09-04",
         "value": 0.86044
@@ -2028,21 +2016,21 @@
       {
         "time": "2026-11-27",
         "value": 0.91266
+      },
+      {
+        "time": "2026-11-30",
+        "value": 0.91794
+      },
+      {
+        "time": "2026-12-01",
+        "value": 0.91684
+      },
+      {
+        "time": "2026-12-02",
+        "value": 0.92115
       }
     ],
     "JPY": [
-      {
-        "time": "2026-09-01",
-        "value": 160.16
-      },
-      {
-        "time": "2026-09-02",
-        "value": 159.6
-      },
-      {
-        "time": "2026-09-03",
-        "value": 156.01
-      },
       {
         "time": "2026-09-04",
         "value": 156.25
@@ -2286,21 +2274,21 @@
       {
         "time": "2026-11-27",
         "value": 159.54
+      },
+      {
+        "time": "2026-11-30",
+        "value": 159.64
+      },
+      {
+        "time": "2026-12-01",
+        "value": 159.87
+      },
+      {
+        "time": "2026-12-02",
+        "value": 161.36
       }
     ],
     "GBP": [
-      {
-        "time": "2026-09-01",
-        "value": 0.73904
-      },
-      {
-        "time": "2026-09-02",
-        "value": 0.74167
-      },
-      {
-        "time": "2026-09-03",
-        "value": 0.7409
-      },
       {
         "time": "2026-09-04",
         "value": 0.7391
@@ -2544,21 +2532,21 @@
       {
         "time": "2026-11-27",
         "value": 0.76211
+      },
+      {
+        "time": "2026-11-30",
+        "value": 0.76639
+      },
+      {
+        "time": "2026-12-01",
+        "value": 0.76596
+      },
+      {
+        "time": "2026-12-02",
+        "value": 0.7681
       }
     ],
     "SGD": [
-      {
-        "time": "2026-09-01",
-        "value": 1.2734
-      },
-      {
-        "time": "2026-09-02",
-        "value": 1.2732
-      },
-      {
-        "time": "2026-09-03",
-        "value": 1.2678
-      },
       {
         "time": "2026-09-04",
         "value": 1.2669
@@ -2802,6 +2790,18 @@
       {
         "time": "2026-11-27",
         "value": 1.2898
+      },
+      {
+        "time": "2026-11-30",
+        "value": 1.2916
+      },
+      {
+        "time": "2026-12-01",
+        "value": 1.2914
+      },
+      {
+        "time": "2026-12-02",
+        "value": 1.2947
       }
     ]
   }
