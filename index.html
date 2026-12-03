@@ -130,56 +130,66 @@
         </div>
       </div>
 
-      <!-- 2. Visual Moving Average Card & Percentage Error Card -->
+      <!-- 2. Chip-Based Moving Average Card & Percentage Error Card -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2 items-start">
 
-        <!-- Visual Moving Average Card -->
+        <!-- Chip Moving Average Card -->
         <div class="bg-[#18181b] border border-zinc-800 rounded-2xl p-5 space-y-4 shadow-lg">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <h3 class="text-base font-semibold text-zinc-100">Moving average</h3>
-            <span id="ma-header-meta" class="text-xs font-medium text-zinc-400">Period 3 · USD</span>
+            <div class="flex items-center gap-2">
+              <button id="btn-load-window" type="button"
+                class="text-[11px] bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-2.5 py-1 rounded-md border border-zinc-700 transition">
+                Load History
+              </button>
+              <span id="ma-header-meta" class="text-xs font-medium text-zinc-400">Period 3 · USD</span>
+            </div>
           </div>
 
-          <!-- Latest SMA Highlight Box -->
+          <!-- Chip Values Box -->
+          <div class="bg-[#1f1f23] border border-zinc-800/90 rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-zinc-300">Values</span>
+              <span id="ma-values-count" class="text-xs text-zinc-400 font-mono">0 added</span>
+            </div>
+
+            <div id="ma-chips-container" class="flex flex-wrap gap-2 min-h-[36px]"></div>
+
+            <div class="flex gap-2 pt-1">
+              <input id="ma-add-input" type="text" placeholder="Type a value or paste a list"
+                class="flex-1 bg-[#141417] border border-zinc-700/80 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-emerald-400" />
+              <button id="btn-add-value" type="button"
+                class="bg-[#242429] hover:bg-[#2e2e35] text-zinc-100 border border-zinc-700/80 text-xs font-semibold px-3.5 py-2 rounded-lg transition shrink-0">
+                + Add
+              </button>
+            </div>
+          </div>
+
+          <!-- Period & Clear All Row -->
+          <div class="bg-[#1f1f23] border border-zinc-800/90 rounded-xl p-4">
+            <div class="flex items-end justify-between gap-3">
+              <div class="w-28">
+                <label for="ma-period" class="block text-xs text-zinc-300 mb-1.5">Period</label>
+                <input id="ma-period" type="number" value="3" min="1" step="1"
+                  class="w-full bg-[#141417] border border-zinc-700/80 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-emerald-400" />
+              </div>
+              <button id="btn-clear-values" type="button"
+                class="bg-[#242429] hover:bg-[#2e2e35] text-zinc-200 border border-zinc-700/80 text-xs font-medium px-3.5 py-2 rounded-lg transition">
+                🗑 Clear all
+              </button>
+            </div>
+          </div>
+
+          <!-- Latest SMA Box -->
           <div class="bg-[#1f1f23] border border-zinc-800/90 rounded-xl p-4">
             <div class="text-xs text-zinc-400 mb-1">Latest SMA</div>
             <div class="flex items-baseline gap-2.5">
               <span id="ma-latest-big" class="text-3xl sm:text-4xl font-bold tracking-tight text-[#4ade80] font-mono">--</span>
               <span id="ma-latest-curr" class="text-sm font-medium text-zinc-400">USD</span>
             </div>
-          </div>
-
-          <!-- Input Values Pills + Controls -->
-          <div class="bg-[#1f1f23] border border-zinc-800/90 rounded-xl p-4 space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="text-xs text-zinc-400">Input values</span>
-              <button id="btn-load-window" type="button"
-                class="text-[11px] bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-2.5 py-1 rounded-md border border-zinc-700 transition">
-                Load From History
-              </button>
+            <div id="ma-latest-sub" class="text-xs text-zinc-400 mt-1.5">
+              Average of the last 3 values (green chips).
             </div>
-
-            <!-- Visual Pills Container -->
-            <div id="ma-pills-container" class="flex flex-wrap gap-2"></div>
-
-            <!-- Editable Inputs for Values & Period -->
-            <div class="grid grid-cols-3 gap-2.5 pt-2 border-t border-zinc-800">
-              <div class="col-span-2">
-                <label class="block text-[11px] text-zinc-400 mb-1">Edit values (comma-separated)</label>
-                <input id="ma-values" type="text" placeholder="e.g. 70.9708, 71.5854, 70.4584"
-                  class="w-full bg-[#121215] border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-zinc-100 focus:outline-none focus:border-emerald-400" />
-              </div>
-              <div>
-                <label class="block text-[11px] text-zinc-400 mb-1">Period</label>
-                <input id="ma-period" type="number" value="3" min="1" step="1"
-                  class="w-full bg-[#121215] border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-zinc-100 focus:outline-none focus:border-emerald-400" />
-              </div>
-            </div>
-
-            <button id="btn-calc-ma" type="button"
-              class="w-full bg-zinc-800 hover:bg-zinc-700 text-[#4ade80] border border-emerald-500/30 text-xs font-semibold py-2 rounded-lg transition">
-              Update Moving Average Chart
-            </button>
           </div>
 
           <!-- SMA Series Horizontal Bar Chart -->
@@ -283,6 +293,7 @@
     let areaSeries = null;
     let fxRatesFromUsd = { USD: 1 };
     let matchedUsdValue = null;
+    let maValuesList = [];
 
     function getCurrencyRate(code) {
       return fxRatesFromUsd[code] || 1;
@@ -464,29 +475,49 @@
       chartInstance.timeScale().fitContent();
     };
 
-    function renderInputPills(values) {
-      const container = document.getElementById('ma-pills-container');
+    function renderValueChips(values, period, onRemove) {
+      const container = document.getElementById('ma-chips-container');
+      const countEl = document.getElementById('ma-values-count');
       container.innerHTML = '';
+      countEl.textContent = `${values.length} added`;
+
       if (!values.length) {
-        container.innerHTML = '<span class="text-xs text-zinc-500">No values entered</span>';
+        container.innerHTML = '<span class="text-xs text-zinc-500">No values added yet. Type a number or click Load History.</span>';
         return;
       }
 
-      const maxVisible = 8;
-      const shown = values.slice(0, maxVisible);
-      shown.forEach(val => {
-        const pill = document.createElement('span');
-        pill.className = 'bg-[#2a2a30] text-zinc-100 font-mono text-xs px-3 py-1.5 rounded-lg border border-zinc-700/60';
-        pill.textContent = val;
-        container.appendChild(pill);
-      });
+      const validPeriod = period >= 1 && period <= values.length ? period : 0;
+      const greenStartIdx = validPeriod > 0 ? values.length - validPeriod : values.length;
 
-      if (values.length > maxVisible) {
-        const morePill = document.createElement('span');
-        morePill.className = 'bg-[#2a2a30] text-zinc-400 font-mono text-xs px-3 py-1.5 rounded-lg border border-zinc-700/60';
-        morePill.textContent = `+${values.length - maxVisible} more...`;
-        container.appendChild(morePill);
-      }
+      values.forEach((val, idx) => {
+        const isGreen = idx >= greenStartIdx;
+        const chip = document.createElement('div');
+        chip.className = isGreen
+          ? 'inline-flex items-center gap-1.5 bg-[#12261c] border border-[#1f5136] text-[#4ade80] rounded-lg px-2.5 py-1.5 text-xs font-mono'
+          : 'inline-flex items-center gap-1.5 bg-[#27272c] border border-zinc-700/70 text-zinc-100 rounded-lg px-2.5 py-1.5 text-xs font-mono';
+
+        const indexSpan = document.createElement('span');
+        indexSpan.className = isGreen ? 'text-[#22c55e]/80 text-[11px]' : 'text-zinc-400 text-[11px]';
+        indexSpan.textContent = String(idx + 1);
+
+        const valSpan = document.createElement('span');
+        valSpan.className = 'font-medium';
+        valSpan.textContent = String(val);
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.setAttribute('aria-label', `Remove value ${val}`);
+        removeBtn.className = isGreen
+          ? 'text-[#4ade80]/75 hover:text-white ml-0.5 leading-none font-bold'
+          : 'text-zinc-400 hover:text-white ml-0.5 leading-none font-bold';
+        removeBtn.textContent = '×';
+        removeBtn.addEventListener('click', () => onRemove(idx));
+
+        chip.appendChild(indexSpan);
+        chip.appendChild(valSpan);
+        chip.appendChild(removeBtn);
+        container.appendChild(chip);
+      });
     }
 
     function renderSmaBarChart(smaArr, curr) {
@@ -543,7 +574,7 @@
       const dateInput = document.getElementById('search-datetime');
       const dateLabel = document.getElementById('search-date-label');
       const currencySelect = document.getElementById('search-currency');
-      const maValuesInput = document.getElementById('ma-values');
+      const maAddInput = document.getElementById('ma-add-input');
       const maPeriodInput = document.getElementById('ma-period');
       const peObservedInput = document.getElementById('pe-observed');
       const peActualInput = document.getElementById('pe-actual');
@@ -602,6 +633,49 @@
         }
       };
 
+      const runMovingAverage = () => {
+        const curr = currencySelect.value;
+        const period = parseInt(maPeriodInput.value, 10) || 1;
+        document.getElementById('ma-header-meta').textContent = `Period ${period} · ${curr}`;
+        document.getElementById('ma-latest-curr').textContent = curr;
+        document.getElementById('ma-latest-sub').textContent =
+          `Average of the last ${period} value${period === 1 ? '' : 's'} (green chips).`;
+
+        renderValueChips(maValuesList, period, (removeIdx) => {
+          maValuesList.splice(removeIdx, 1);
+          runMovingAverage();
+          runPercentageError();
+        });
+
+        try {
+          const smaArr = movingAverage(maValuesList, period).map(v => Number(v.toFixed(4)));
+          const latestSma = smaArr[smaArr.length - 1];
+
+          document.getElementById('ma-latest-big').textContent = latestSma.toFixed(4);
+          renderSmaBarChart(smaArr, curr);
+          peObservedInput.value = latestSma.toFixed(4);
+        } catch (err) {
+          document.getElementById('ma-latest-big').textContent = '--';
+          document.getElementById('sma-bars-container').innerHTML =
+            `<div class="text-xs text-zinc-400">${err.message === 'Invalid period' ? `Add at least ${period} value${period === 1 ? '' : 's'} for Period ${period}.` : err.message}</div>`;
+        }
+      };
+
+      const addValuesFromInput = () => {
+        const raw = maAddInput.value.trim();
+        if (!raw) return;
+        const parsed = raw
+          .split(/[\s,;]+/)
+          .map(s => parseFloat(s.trim()))
+          .filter(n => !Number.isNaN(n));
+        if (parsed.length) {
+          maValuesList = [...maValuesList, ...parsed];
+          maAddInput.value = '';
+          runMovingAverage();
+          runPercentageError();
+        }
+      };
+
       const loadValuesFromHistory = () => {
         const curr = currencySelect.value;
         const period = Math.max(1, parseInt(maPeriodInput.value, 10) || 3);
@@ -610,37 +684,11 @@
           : fullHistory;
 
         const sliceCount = Math.min(series.length, Math.max(period + 4, period));
-        const values = series.slice(-sliceCount).map(pt =>
+        maValuesList = series.slice(-sliceCount).map(pt =>
           Number(convertUsdToCurrency(pt.value, curr).toFixed(4))
         );
-        maValuesInput.value = values.join(', ');
-      };
-
-      const runMovingAverage = () => {
-        const curr = currencySelect.value;
-        const period = parseInt(maPeriodInput.value, 10) || 1;
-        document.getElementById('ma-header-meta').textContent = `Period ${period} · ${curr}`;
-        document.getElementById('ma-latest-curr').textContent = curr;
-
-        try {
-          const values = maValuesInput.value
-            .split(',')
-            .map(s => parseFloat(s.trim()))
-            .filter(n => !Number.isNaN(n));
-
-          renderInputPills(values);
-
-          const smaArr = movingAverage(values, period).map(v => Number(v.toFixed(4)));
-          const latestSma = smaArr[smaArr.length - 1];
-
-          document.getElementById('ma-latest-big').textContent = latestSma.toFixed(4);
-          renderSmaBarChart(smaArr, curr);
-          peObservedInput.value = latestSma.toFixed(4);
-        } catch (err) {
-          document.getElementById('ma-latest-big').textContent = 'Error';
-          document.getElementById('sma-bars-container').innerHTML =
-            `<div class="text-xs text-rose-400">${err.message}</div>`;
-        }
+        runMovingAverage();
+        runPercentageError();
       };
 
       const runPercentageError = () => {
@@ -660,18 +708,33 @@
         }
       };
 
+      document.getElementById('btn-add-value').addEventListener('click', addValuesFromInput);
+      maAddInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          addValuesFromInput();
+        }
+      });
+
+      document.getElementById('btn-clear-values').addEventListener('click', () => {
+        maValuesList = [];
+        runMovingAverage();
+      });
+
+      maPeriodInput.addEventListener('input', () => {
+        runMovingAverage();
+        runPercentageError();
+      });
+
       sourceSelect.addEventListener('change', () => {
         syncDateInputMode();
         findRecord();
         loadValuesFromHistory();
-        runMovingAverage();
       });
 
       currencySelect.addEventListener('change', () => {
         findRecord();
         loadValuesFromHistory();
-        runMovingAverage();
-        runPercentageError();
       });
 
       document.getElementById('btn-search-record').addEventListener('click', () => {
@@ -679,15 +742,7 @@
         runPercentageError();
       });
 
-      document.getElementById('btn-load-window').addEventListener('click', () => {
-        loadValuesFromHistory();
-        runMovingAverage();
-      });
-
-      document.getElementById('btn-calc-ma').addEventListener('click', () => {
-        runMovingAverage();
-        runPercentageError();
-      });
+      document.getElementById('btn-load-window').addEventListener('click', loadValuesFromHistory);
 
       document.getElementById('btn-use-matched-actual').addEventListener('click', () => {
         if (matchedUsdValue !== null) {
@@ -701,8 +756,6 @@
       syncDateInputMode();
       findRecord();
       loadValuesFromHistory();
-      runMovingAverage();
-      runPercentageError();
     }
 
     function setupConverter() {
