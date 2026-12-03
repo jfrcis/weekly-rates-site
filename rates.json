@@ -1,16 +1,16 @@
 {
-  "updatedAt": "2026-12-03T13:44:55.411Z",
-  "nextUpdateAt": "2026-12-04T13:44:55.411Z",
+  "updatedAt": "2026-12-03T13:48:04.030Z",
+  "nextUpdateAt": "2026-12-04T13:48:04.030Z",
   "asset": {
     "symbol": "SOL",
     "name": "Solana",
-    "priceUsd": 63.81,
-    "change24hPct": -11.76,
+    "priceUsd": 64.32,
+    "change24hPct": -10.98,
     "change7dPct": -10.77,
     "high24hUsd": 72.76,
     "low24hUsd": 62.61,
-    "volume24hUsd": 5613705446,
-    "marketCapUsd": 37833496111,
+    "volume24hUsd": 5700835119,
+    "marketCapUsd": 38139788064,
     "rank": 7
   },
   "history": [
@@ -372,14 +372,10 @@
     },
     {
       "time": "2026-12-03",
-      "value": 63.8463
+      "value": 64.3225
     }
   ],
   "history1d": [
-    {
-      "time": 1796219100,
-      "value": 72.3751
-    },
     {
       "time": 1796219400,
       "value": 72.3217
@@ -1529,8 +1525,12 @@
       "value": 63.7852
     },
     {
-      "time": 1796305410,
-      "value": 63.8463
+      "time": 1796305500,
+      "value": 64.2918
+    },
+    {
+      "time": 1796305600,
+      "value": 64.3225
     }
   ]
 }
