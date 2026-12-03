@@ -67,8 +67,11 @@
     <section class="card p-6">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div>
-          <h2 id="chart-title" class="text-lg font-semibold">SOL / USD — 24-Hour Price History</h2>
-          <p class="text-xs text-slate-400">Hover or drag across the chart to inspect prices.</p>
+          <div class="flex items-center gap-3">
+            <h2 id="chart-title" class="text-lg font-semibold">SOL / USD — 24-Hour Price History</h2>
+            <span id="hover-readout" class="text-xs font-mono text-emerald-400"></span>
+          </div>
+          <p class="text-xs text-slate-400">Hover across the chart to see exact 24h time and price.</p>
         </div>
         <div class="flex gap-1.5">
           <button data-days="1" onclick="setRange(1)" class="range-btn px-3 py-1 rounded text-xs font-medium bg-purple-600 text-white">1D</button>
@@ -105,6 +108,25 @@
     let intradayHistory = [];
     let chartInstance = null;
     let areaSeries = null;
+    let currentRangeDays = 1;
+
+    function format24hTime(unixSec) {
+      return new Date(unixSec * 1000).toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      });
+    }
+
+    function format24hDateTime(unixSec) {
+      return new Date(unixSec * 1000).toLocaleString([], {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      });
+    }
 
     async function initSolanaHub() {
       let snapshot;
@@ -133,8 +155,8 @@
     }
 
     function renderTimestamps(snapshot) {
-      const fmt = (iso) => new Date(iso).toLocaleString(undefined, {
-        year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+      const fmt = (iso) => new Date(iso).toLocaleString([], {
+        year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false
       });
       document.getElementById('last-updated').textContent = fmt(snapshot.updatedAt);
       document.getElementById('next-updated').textContent = fmt(snapshot.nextUpdateAt);
@@ -184,7 +206,17 @@
           horzLines: { color: '#1e293b' }
         },
         rightPriceScale: { borderColor: '#1e293b' },
-        timeScale: { borderColor: '#1e293b', timeVisible: true, secondsVisible: false }
+        timeScale: {
+          borderColor: '#1e293b',
+          timeVisible: true,
+          secondsVisible: false,
+          tickMarkFormatter: (time) => {
+            if (typeof time === 'number') {
+              return format24hTime(time);
+            }
+            return String(time);
+          }
+        }
       });
 
       areaSeries = chartInstance.addSeries(LightweightCharts.AreaSeries, {
@@ -194,12 +226,25 @@
         lineWidth: 2
       });
 
+      const readout = document.getElementById('hover-readout');
+      chartInstance.subscribeCrosshairMove((param) => {
+        if (!param.time || !param.seriesData.has(areaSeries)) {
+          readout.textContent = '';
+          return;
+        }
+        const point = param.seriesData.get(areaSeries);
+        const price = typeof point.value === 'number' ? `$${point.value.toFixed(2)}` : '';
+        const timeStr = typeof param.time === 'number' ? format24hDateTime(param.time) : String(param.time);
+        readout.textContent = `${timeStr}  •  ${price}`;
+      });
+
       setRange(intradayHistory.length ? 1 : 30);
     }
 
     window.setRange = (days) => {
+      currentRangeDays = days;
       document.getElementById('chart-title').textContent =
-        days === 1 ? 'SOL / USD — 24-Hour Intraday Price' : `SOL / USD — ${days}-Day Price History`;
+        days === 1 ? 'SOL / USD — 24-Hour Price History' : `SOL / USD — ${days}-Day Price History`;
 
       document.querySelectorAll('.range-btn').forEach(btn => {
         const active = Number(btn.dataset.days) === days;
@@ -208,11 +253,12 @@
           : 'range-btn px-3 py-1 rounded text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700';
       });
 
+      const isIntraday = days === 1 && intradayHistory.length > 0;
       chartInstance.applyOptions({
-        timeScale: { timeVisible: days === 1, secondsVisible: false }
+        timeScale: { timeVisible: isIntraday, secondsVisible: false }
       });
 
-      const data = days === 1 && intradayHistory.length ? intradayHistory : fullHistory.slice(-days);
+      const data = isIntraday ? intradayHistory : fullHistory.slice(-days);
       areaSeries.setData(data);
       chartInstance.timeScale().fitContent();
     };
