@@ -67,13 +67,14 @@
     <section class="card p-6">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div>
-          <h2 id="chart-title" class="text-lg font-semibold">SOL / USD — 90-Day Price History</h2>
-          <p class="text-xs text-slate-400">Hover or drag across the chart to inspect daily closing prices.</p>
+          <h2 id="chart-title" class="text-lg font-semibold">SOL / USD — 24-Hour Price History</h2>
+          <p class="text-xs text-slate-400">Hover or drag across the chart to inspect prices.</p>
         </div>
         <div class="flex gap-1.5">
+          <button data-days="1" onclick="setRange(1)" class="range-btn px-3 py-1 rounded text-xs font-medium bg-purple-600 text-white">1D</button>
           <button data-days="7" onclick="setRange(7)" class="range-btn px-3 py-1 rounded text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">7D</button>
           <button data-days="30" onclick="setRange(30)" class="range-btn px-3 py-1 rounded text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">30D</button>
-          <button data-days="90" onclick="setRange(90)" class="range-btn px-3 py-1 rounded text-xs font-medium bg-purple-600 text-white">90D</button>
+          <button data-days="90" onclick="setRange(90)" class="range-btn px-3 py-1 rounded text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">90D</button>
         </div>
       </div>
       <div id="price-chart" class="w-full h-80 rounded-lg overflow-hidden"></div>
@@ -101,6 +102,7 @@
   <script>
     let solPriceUsd = 0;
     let fullHistory = [];
+    let intradayHistory = [];
     let chartInstance = null;
     let areaSeries = null;
 
@@ -122,6 +124,7 @@
 
       solPriceUsd = snapshot.asset.priceUsd;
       fullHistory = snapshot.history || [];
+      intradayHistory = snapshot.history1d || [];
 
       renderTimestamps(snapshot);
       renderMetrics(snapshot.asset);
@@ -181,7 +184,7 @@
           horzLines: { color: '#1e293b' }
         },
         rightPriceScale: { borderColor: '#1e293b' },
-        timeScale: { borderColor: '#1e293b' }
+        timeScale: { borderColor: '#1e293b', timeVisible: true, secondsVisible: false }
       });
 
       areaSeries = chartInstance.addSeries(LightweightCharts.AreaSeries, {
@@ -191,11 +194,13 @@
         lineWidth: 2
       });
 
-      setRange(90);
+      setRange(intradayHistory.length ? 1 : 30);
     }
 
     window.setRange = (days) => {
-      document.getElementById('chart-title').textContent = `SOL / USD — ${days}-Day Price History`;
+      document.getElementById('chart-title').textContent =
+        days === 1 ? 'SOL / USD — 24-Hour Intraday Price' : `SOL / USD — ${days}-Day Price History`;
+
       document.querySelectorAll('.range-btn').forEach(btn => {
         const active = Number(btn.dataset.days) === days;
         btn.className = active
@@ -203,8 +208,12 @@
           : 'range-btn px-3 py-1 rounded text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700';
       });
 
-      const sliced = fullHistory.slice(-days);
-      areaSeries.setData(sliced);
+      chartInstance.applyOptions({
+        timeScale: { timeVisible: days === 1, secondsVisible: false }
+      });
+
+      const data = days === 1 && intradayHistory.length ? intradayHistory : fullHistory.slice(-days);
+      areaSeries.setData(data);
       chartInstance.timeScale().fitContent();
     };
 
