@@ -83,6 +83,119 @@
       <div id="price-chart" class="w-full h-80 rounded-lg overflow-hidden"></div>
     </section>
 
+    <!-- Historical Record Search (Date/Time + Currency) & Moving Average / % Error Calculator -->
+    <section class="card p-6 space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 border-b border-slate-800 pb-4">
+        <div>
+          <h2 class="text-lg font-semibold">SOL History Search & Moving Average Calculator</h2>
+          <p class="text-xs text-slate-400">Backtrack historical SOL prices by date/time and currency, then feed into <code class="text-emerald-400">movingAverage</code> and <code class="text-purple-400">percentageError</code>.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <label for="search-currency" class="text-xs text-slate-400">Currency:</label>
+          <select id="search-currency" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-semibold text-white">
+            <option value="USD">USD</option>
+            <option value="PHP">PHP</option>
+            <option value="EUR">EUR</option>
+            <option value="JPY">JPY</option>
+            <option value="GBP">GBP</option>
+            <option value="SGD">SGD</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 1. Date / Time Lookup -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+        <div class="lg:col-span-3">
+          <label class="block text-xs text-slate-400 mb-1">Dataset Source</label>
+          <select id="search-source" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white">
+            <option value="daily">Daily History (90D)</option>
+            <option value="intraday">Intraday History (1D Time)</option>
+          </select>
+        </div>
+        <div class="lg:col-span-4">
+          <label id="search-date-label" class="block text-xs text-slate-400 mb-1">Target Date (YYYY-MM-DD)</label>
+          <input id="search-datetime" type="date"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500" />
+        </div>
+        <div class="lg:col-span-2">
+          <button id="btn-search-record" type="button"
+            class="w-full bg-purple-600 hover:bg-purple-500 text-white text-sm font-semibold py-2.5 px-4 rounded-lg transition">
+            Find Record
+          </button>
+        </div>
+        <div class="lg:col-span-3 bg-slate-950/80 border border-slate-800 rounded-lg p-3">
+          <div class="text-[11px] text-slate-400">Matched Record Price</div>
+          <div id="matched-record-price" class="text-lg font-bold text-emerald-400 mt-0.5">--</div>
+          <div id="matched-record-meta" class="text-[11px] text-slate-400 truncate">No record selected</div>
+        </div>
+      </div>
+
+      <!-- 2. Moving Average & Percentage Error Inputs -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
+        <!-- Moving Average Box -->
+        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-white">Moving Average (<code class="text-emerald-400">movingAverage(values, period)</code>)</h3>
+            <button id="btn-load-window" type="button"
+              class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1 rounded border border-slate-700">
+              Load From History
+            </button>
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div class="col-span-2">
+              <label class="block text-xs text-slate-400 mb-1">Values (comma-separated)</label>
+              <input id="ma-values" type="text" placeholder="e.g. 64.10, 65.20, 63.80"
+                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Period</label>
+              <input id="ma-period" type="number" value="3" min="1" step="1"
+                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-white" />
+            </div>
+          </div>
+          <button id="btn-calc-ma" type="button"
+            class="w-full bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 text-xs font-semibold py-2 rounded-lg transition">
+            Calculate Moving Average
+          </button>
+          <div class="text-xs space-y-1 pt-1">
+            <div><span class="text-slate-400">Latest SMA:</span> <strong id="ma-latest" class="text-emerald-400 font-mono">--</strong></div>
+            <div class="text-slate-400 break-all">Series: <span id="ma-series" class="text-slate-300 font-mono">--</span></div>
+          </div>
+        </div>
+
+        <!-- Percentage Error Box -->
+        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-white">Percentage Error (<code class="text-purple-400">percentageError(observed, actual)</code>)</h3>
+            <button id="btn-use-matched-actual" type="button"
+              class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1 rounded border border-slate-700">
+              Use Matched as Actual
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Observed (e.g. Latest SMA)</label>
+              <input id="pe-observed" type="number" step="any"
+                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Actual (e.g. Searched Date)</label>
+              <input id="pe-actual" type="number" step="any"
+                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-white" />
+            </div>
+          </div>
+          <button id="btn-calc-pe" type="button"
+            class="w-full bg-slate-800 hover:bg-slate-700 text-purple-400 border border-purple-500/30 text-xs font-semibold py-2 rounded-lg transition">
+            Calculate Percentage Error
+          </button>
+          <div class="text-xs space-y-1 pt-1">
+            <div><span class="text-slate-400">Percentage Error:</span> <strong id="pe-result" class="text-purple-400 font-mono">--</strong></div>
+            <div id="pe-error-msg" class="text-rose-400"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- SOL <-> USD Converter -->
     <section class="card p-6">
       <h2 class="text-lg font-semibold mb-4">SOL ⇄ USD Converter</h2>
@@ -103,12 +216,46 @@
   </div>
 
   <script>
+    // Percentage error: how far a measured value is from the true value
+    function percentageError(observed, actual) {
+      if (actual === 0) throw new Error("Actual value cannot be zero");
+      return (Math.abs(observed - actual) / Math.abs(actual)) * 100;
+    }
+
+    // Simple moving average over a window of period values
+    function movingAverage(values, period) {
+      if (period < 1 || period > values.length) {
+        throw new Error("Invalid period");
+      }
+      const result = [];
+      for (let i = period - 1; i < values.length; i++) {
+        const window = values.slice(i - period + 1, i + 1);
+        const sum = window.reduce((a, b) => a + b, 0);
+        result.push(sum / period);
+      }
+      return result;
+    }
+
     let solPriceUsd = 0;
     let fullHistory = [];
     let intradayHistory = [];
     let chartInstance = null;
     let areaSeries = null;
-    let currentRangeDays = 1;
+    let fxRatesFromUsd = { USD: 1 };
+    let matchedUsdValue = null;
+
+    function getCurrencyRate(code) {
+      return fxRatesFromUsd[code] || 1;
+    }
+
+    function convertUsdToCurrency(usdAmount, code) {
+      return usdAmount * getCurrencyRate(code);
+    }
+
+    function formatCurrencyValue(amount, code) {
+      const decimals = code === 'JPY' ? 2 : 4;
+      return `${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: decimals })} ${code}`;
+    }
 
     function format24hTime(unixSec) {
       return new Date(unixSec * 1000).toLocaleTimeString([], {
@@ -128,7 +275,21 @@
       });
     }
 
+    async function fetchFxRates() {
+      try {
+        const res = await fetch('https://api.frankfurter.dev/v1/latest?base=USD&symbols=PHP,EUR,JPY,GBP,SGD');
+        if (res.ok) {
+          const data = await res.json();
+          fxRatesFromUsd = { USD: 1, ...(data.rates || {}) };
+        }
+      } catch (e) {
+        console.warn('Could not load FX rates, defaulting to USD=1:', e.message);
+      }
+    }
+
     async function initSolanaHub() {
+      await fetchFxRates();
+
       let snapshot;
       try {
         const res = await fetch(`./rates.json?t=${Date.now()}`);
@@ -152,6 +313,7 @@
       renderMetrics(snapshot.asset);
       setupConverter();
       setupChart();
+      setupHistoryAndCalculators();
     }
 
     function renderTimestamps(snapshot) {
@@ -242,7 +404,6 @@
     }
 
     window.setRange = (days) => {
-      currentRangeDays = days;
       document.getElementById('chart-title').textContent =
         days === 1 ? 'SOL / USD — 24-Hour Price History' : `SOL / USD — ${days}-Day Price History`;
 
@@ -262,6 +423,163 @@
       areaSeries.setData(data);
       chartInstance.timeScale().fitContent();
     };
+
+    function setupHistoryAndCalculators() {
+      const sourceSelect = document.getElementById('search-source');
+      const dateInput = document.getElementById('search-datetime');
+      const dateLabel = document.getElementById('search-date-label');
+      const currencySelect = document.getElementById('search-currency');
+      const maValuesInput = document.getElementById('ma-values');
+      const maPeriodInput = document.getElementById('ma-period');
+      const peObservedInput = document.getElementById('pe-observed');
+      const peActualInput = document.getElementById('pe-actual');
+
+      const syncDateInputMode = () => {
+        if (sourceSelect.value === 'intraday') {
+          dateInput.type = 'datetime-local';
+          dateLabel.textContent = 'Target Date & 24h Time';
+          if (intradayHistory.length) {
+            const latestSec = intradayHistory[intradayHistory.length - 1].time;
+            const d = new Date(latestSec * 1000);
+            d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+            dateInput.value = d.toISOString().slice(0, 16);
+          }
+        } else {
+          dateInput.type = 'date';
+          dateLabel.textContent = 'Target Date (YYYY-MM-DD)';
+          if (fullHistory.length) {
+            dateInput.value = fullHistory[fullHistory.length - 1].time;
+          }
+        }
+      };
+
+      const findRecord = () => {
+        const curr = currencySelect.value;
+        if (sourceSelect.value === 'intraday' && intradayHistory.length) {
+          const targetSec = dateInput.value
+            ? Math.floor(new Date(dateInput.value).getTime() / 1000)
+            : intradayHistory[intradayHistory.length - 1].time;
+
+          let best = intradayHistory[0];
+          let minDiff = Math.abs(best.time - targetSec);
+          for (const pt of intradayHistory) {
+            const diff = Math.abs(pt.time - targetSec);
+            if (diff < minDiff) {
+              minDiff = diff;
+              best = pt;
+            }
+          }
+          matchedUsdValue = best.value;
+          const converted = convertUsdToCurrency(best.value, curr);
+          document.getElementById('matched-record-price').textContent = formatCurrencyValue(converted, curr);
+          document.getElementById('matched-record-meta').textContent = `Matched: ${format24hDateTime(best.time)}`;
+          peActualInput.value = converted.toFixed(4);
+        } else if (fullHistory.length) {
+          const targetDay = dateInput.value || fullHistory[fullHistory.length - 1].time;
+          const exact = fullHistory.find(pt => pt.time === targetDay);
+          const candidate = exact || [...fullHistory].reverse().find(pt => pt.time <= targetDay) || fullHistory[0];
+
+          matchedUsdValue = candidate.value;
+          const converted = convertUsdToCurrency(candidate.value, curr);
+          document.getElementById('matched-record-price').textContent = formatCurrencyValue(converted, curr);
+          document.getElementById('matched-record-meta').textContent =
+            exact ? `Date: ${candidate.time}` : `Nearest prior: ${candidate.time}`;
+          peActualInput.value = converted.toFixed(4);
+        }
+      };
+
+      const loadValuesFromHistory = () => {
+        const curr = currencySelect.value;
+        const period = Math.max(1, parseInt(maPeriodInput.value, 10) || 3);
+        const series = sourceSelect.value === 'intraday' && intradayHistory.length
+          ? intradayHistory
+          : fullHistory;
+
+        const sliceCount = Math.min(series.length, Math.max(period + 4, period));
+        const values = series.slice(-sliceCount).map(pt =>
+          Number(convertUsdToCurrency(pt.value, curr).toFixed(4))
+        );
+        maValuesInput.value = values.join(', ');
+      };
+
+      const runMovingAverage = () => {
+        const peErrEl = document.getElementById('pe-error-msg');
+        peErrEl.textContent = '';
+        try {
+          const values = maValuesInput.value
+            .split(',')
+            .map(s => parseFloat(s.trim()))
+            .filter(n => !Number.isNaN(n));
+          const period = parseInt(maPeriodInput.value, 10);
+          const smaArr = movingAverage(values, period).map(v => Number(v.toFixed(4)));
+          const latestSma = smaArr[smaArr.length - 1];
+          const curr = currencySelect.value;
+
+          document.getElementById('ma-latest').textContent = formatCurrencyValue(latestSma, curr);
+          document.getElementById('ma-series').textContent = `[${smaArr.join(', ')}]`;
+          peObservedInput.value = latestSma.toFixed(4);
+        } catch (err) {
+          document.getElementById('ma-latest').textContent = 'Error';
+          document.getElementById('ma-series').textContent = err.message;
+        }
+      };
+
+      const runPercentageError = () => {
+        const peErrEl = document.getElementById('pe-error-msg');
+        peErrEl.textContent = '';
+        try {
+          const observed = parseFloat(peObservedInput.value);
+          const actual = parseFloat(peActualInput.value);
+          if (Number.isNaN(observed) || Number.isNaN(actual)) {
+            throw new Error('Enter valid numbers for Observed and Actual.');
+          }
+          const errPct = percentageError(observed, actual);
+          document.getElementById('pe-result').textContent = `${errPct.toFixed(4)}%`;
+        } catch (err) {
+          document.getElementById('pe-result').textContent = '--';
+          peErrEl.textContent = err.message;
+        }
+      };
+
+      sourceSelect.addEventListener('change', () => {
+        syncDateInputMode();
+        findRecord();
+        loadValuesFromHistory();
+        runMovingAverage();
+      });
+
+      currencySelect.addEventListener('change', () => {
+        findRecord();
+        loadValuesFromHistory();
+        runMovingAverage();
+        runPercentageError();
+      });
+
+      document.getElementById('btn-search-record').addEventListener('click', () => {
+        findRecord();
+        runPercentageError();
+      });
+
+      document.getElementById('btn-load-window').addEventListener('click', () => {
+        loadValuesFromHistory();
+        runMovingAverage();
+      });
+
+      document.getElementById('btn-calc-ma').addEventListener('click', runMovingAverage);
+      document.getElementById('btn-use-matched-actual').addEventListener('click', () => {
+        if (matchedUsdValue !== null) {
+          peActualInput.value = convertUsdToCurrency(matchedUsdValue, currencySelect.value).toFixed(4);
+          runPercentageError();
+        }
+      });
+      document.getElementById('btn-calc-pe').addEventListener('click', runPercentageError);
+
+      syncDateInputMode();
+      findRecord();
+      loadValuesFromHistory();
+      runMovingAverage();
+      runPercentageError();
+    }
 
     function setupConverter() {
       const solInput = document.getElementById('input-sol');
