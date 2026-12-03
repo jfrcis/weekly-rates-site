@@ -130,69 +130,109 @@
         </div>
       </div>
 
-      <!-- 2. Moving Average & Percentage Error Inputs -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
-        <!-- Moving Average Box -->
-        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4 space-y-3">
+      <!-- 2. Visual Moving Average Card & Percentage Error Card -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2 items-start">
+
+        <!-- Visual Moving Average Card -->
+        <div class="bg-[#18181b] border border-zinc-800 rounded-2xl p-5 space-y-4 shadow-lg">
           <div class="flex items-center justify-between">
-            <h3 class="text-sm font-semibold text-white">Moving Average (<code class="text-emerald-400">movingAverage(values, period)</code>)</h3>
-            <button id="btn-load-window" type="button"
-              class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1 rounded border border-slate-700">
-              Load From History
+            <h3 class="text-base font-semibold text-zinc-100">Moving average</h3>
+            <span id="ma-header-meta" class="text-xs font-medium text-zinc-400">Period 3 · USD</span>
+          </div>
+
+          <!-- Latest SMA Highlight Box -->
+          <div class="bg-[#1f1f23] border border-zinc-800/90 rounded-xl p-4">
+            <div class="text-xs text-zinc-400 mb-1">Latest SMA</div>
+            <div class="flex items-baseline gap-2.5">
+              <span id="ma-latest-big" class="text-3xl sm:text-4xl font-bold tracking-tight text-[#4ade80] font-mono">--</span>
+              <span id="ma-latest-curr" class="text-sm font-medium text-zinc-400">USD</span>
+            </div>
+          </div>
+
+          <!-- Input Values Pills + Controls -->
+          <div class="bg-[#1f1f23] border border-zinc-800/90 rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-zinc-400">Input values</span>
+              <button id="btn-load-window" type="button"
+                class="text-[11px] bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-2.5 py-1 rounded-md border border-zinc-700 transition">
+                Load From History
+              </button>
+            </div>
+
+            <!-- Visual Pills Container -->
+            <div id="ma-pills-container" class="flex flex-wrap gap-2"></div>
+
+            <!-- Editable Inputs for Values & Period -->
+            <div class="grid grid-cols-3 gap-2.5 pt-2 border-t border-zinc-800">
+              <div class="col-span-2">
+                <label class="block text-[11px] text-zinc-400 mb-1">Edit values (comma-separated)</label>
+                <input id="ma-values" type="text" placeholder="e.g. 70.9708, 71.5854, 70.4584"
+                  class="w-full bg-[#121215] border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-zinc-100 focus:outline-none focus:border-emerald-400" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Period</label>
+                <input id="ma-period" type="number" value="3" min="1" step="1"
+                  class="w-full bg-[#121215] border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-zinc-100 focus:outline-none focus:border-emerald-400" />
+              </div>
+            </div>
+
+            <button id="btn-calc-ma" type="button"
+              class="w-full bg-zinc-800 hover:bg-zinc-700 text-[#4ade80] border border-emerald-500/30 text-xs font-semibold py-2 rounded-lg transition">
+              Update Moving Average Chart
             </button>
           </div>
-          <div class="grid grid-cols-3 gap-3">
-            <div class="col-span-2">
-              <label class="block text-xs text-slate-400 mb-1">Values (comma-separated)</label>
-              <input id="ma-values" type="text" placeholder="e.g. 64.10, 65.20, 63.80"
-                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-white" />
+
+          <!-- SMA Series Horizontal Bar Chart -->
+          <div class="bg-[#1f1f23] border border-zinc-800/90 rounded-xl p-4 space-y-3">
+            <div class="text-xs text-zinc-400">SMA series</div>
+            <div id="sma-bars-container" class="space-y-3"></div>
+            <div id="sma-scale-caption" class="text-[11px] text-zinc-400 pt-1">
+              Bars are scaled to show the differences.
             </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Period</label>
-              <input id="ma-period" type="number" value="3" min="1" step="1"
-                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-white" />
-            </div>
-          </div>
-          <button id="btn-calc-ma" type="button"
-            class="w-full bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 text-xs font-semibold py-2 rounded-lg transition">
-            Calculate Moving Average
-          </button>
-          <div class="text-xs space-y-1 pt-1">
-            <div><span class="text-slate-400">Latest SMA:</span> <strong id="ma-latest" class="text-emerald-400 font-mono">--</strong></div>
-            <div class="text-slate-400 break-all">Series: <span id="ma-series" class="text-slate-300 font-mono">--</span></div>
           </div>
         </div>
 
         <!-- Percentage Error Box -->
-        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div class="bg-[#18181b] border border-zinc-800 rounded-2xl p-5 space-y-4 shadow-lg">
           <div class="flex items-center justify-between">
-            <h3 class="text-sm font-semibold text-white">Percentage Error (<code class="text-purple-400">percentageError(observed, actual)</code>)</h3>
+            <h3 class="text-base font-semibold text-zinc-100">Percentage error</h3>
             <button id="btn-use-matched-actual" type="button"
-              class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1 rounded border border-slate-700">
+              class="text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-2.5 py-1 rounded-md border border-zinc-700 transition">
               Use Matched as Actual
             </button>
           </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Observed (e.g. Latest SMA)</label>
-              <input id="pe-observed" type="number" step="any"
-                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-white" />
+
+          <div class="bg-[#1f1f23] border border-zinc-800/90 rounded-xl p-4">
+            <div class="text-xs text-zinc-400 mb-1">Deviation from Actual</div>
+            <div class="flex items-baseline gap-2">
+              <span id="pe-result" class="text-3xl sm:text-4xl font-bold tracking-tight text-purple-400 font-mono">--</span>
             </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Actual (e.g. Searched Date)</label>
-              <input id="pe-actual" type="number" step="any"
-                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-white" />
-            </div>
+            <div id="pe-error-msg" class="text-xs text-rose-400 mt-1"></div>
           </div>
-          <button id="btn-calc-pe" type="button"
-            class="w-full bg-slate-800 hover:bg-slate-700 text-purple-400 border border-purple-500/30 text-xs font-semibold py-2 rounded-lg transition">
-            Calculate Percentage Error
-          </button>
-          <div class="text-xs space-y-1 pt-1">
-            <div><span class="text-slate-400">Percentage Error:</span> <strong id="pe-result" class="text-purple-400 font-mono">--</strong></div>
-            <div id="pe-error-msg" class="text-rose-400"></div>
+
+          <div class="bg-[#1f1f23] border border-zinc-800/90 rounded-xl p-4 space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Observed (e.g. Latest SMA)</label>
+                <input id="pe-observed" type="number" step="any"
+                  class="w-full bg-[#121215] border border-zinc-700 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-purple-400" />
+              </div>
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Actual (e.g. Searched Date)</label>
+                <input id="pe-actual" type="number" step="any"
+                  class="w-full bg-[#121215] border border-zinc-700 rounded-lg px-3 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-purple-400" />
+              </div>
+            </div>
+            <button id="btn-calc-pe" type="button"
+              class="w-full bg-zinc-800 hover:bg-zinc-700 text-purple-400 border border-purple-500/30 text-xs font-semibold py-2 rounded-lg transition">
+              Calculate Percentage Error
+            </button>
+            <p class="text-[11px] text-zinc-400">
+              Formula: <code class="text-zinc-300">(|observed - actual| / |actual|) × 100</code>
+            </p>
           </div>
         </div>
+
       </div>
     </section>
 
@@ -424,6 +464,80 @@
       chartInstance.timeScale().fitContent();
     };
 
+    function renderInputPills(values) {
+      const container = document.getElementById('ma-pills-container');
+      container.innerHTML = '';
+      if (!values.length) {
+        container.innerHTML = '<span class="text-xs text-zinc-500">No values entered</span>';
+        return;
+      }
+
+      const maxVisible = 8;
+      const shown = values.slice(0, maxVisible);
+      shown.forEach(val => {
+        const pill = document.createElement('span');
+        pill.className = 'bg-[#2a2a30] text-zinc-100 font-mono text-xs px-3 py-1.5 rounded-lg border border-zinc-700/60';
+        pill.textContent = val;
+        container.appendChild(pill);
+      });
+
+      if (values.length > maxVisible) {
+        const morePill = document.createElement('span');
+        morePill.className = 'bg-[#2a2a30] text-zinc-400 font-mono text-xs px-3 py-1.5 rounded-lg border border-zinc-700/60';
+        morePill.textContent = `+${values.length - maxVisible} more...`;
+        container.appendChild(morePill);
+      }
+    }
+
+    function renderSmaBarChart(smaArr, curr) {
+      const barsContainer = document.getElementById('sma-bars-container');
+      const captionEl = document.getElementById('sma-scale-caption');
+      barsContainer.innerHTML = '';
+
+      if (!smaArr.length) return;
+
+      const minVal = Math.min(...smaArr);
+      const maxVal = Math.max(...smaArr);
+      const spread = maxVal - minVal;
+      const pad = spread > 0 ? spread * 0.35 : Math.max(Math.abs(minVal) * 0.02, 1);
+      const scaleMin = Math.max(0, Math.floor((minVal - pad) * 100) / 100);
+      const scaleMax = Math.ceil((maxVal + pad) * 100) / 100;
+      const range = Math.max(scaleMax - scaleMin, 0.0001);
+
+      smaArr.forEach((val, idx) => {
+        const isLast = idx === smaArr.length - 1;
+        const pct = Math.min(95, Math.max(12, ((val - scaleMin) / range) * 100));
+
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-3';
+
+        const numLabel = document.createElement('span');
+        numLabel.className = 'w-5 text-xs font-mono text-zinc-400 text-right shrink-0';
+        numLabel.textContent = String(idx + 1);
+
+        const track = document.createElement('div');
+        track.className = 'flex-1 h-4 bg-[#27272d] rounded-md overflow-hidden';
+
+        const fill = document.createElement('div');
+        fill.className = `h-full rounded-md transition-all duration-300 ${isLast ? 'bg-[#16a34a]' : 'bg-[#2563eb]'}`;
+        fill.style.width = `${pct.toFixed(1)}%`;
+        track.appendChild(fill);
+
+        const valLabel = document.createElement('span');
+        valLabel.className = `w-24 text-right font-mono text-xs sm:text-sm font-semibold shrink-0 ${isLast ? 'text-[#4ade80]' : 'text-zinc-100'}`;
+        valLabel.textContent = val.toFixed(4);
+
+        row.appendChild(numLabel);
+        row.appendChild(track);
+        row.appendChild(valLabel);
+        barsContainer.appendChild(row);
+      });
+
+      const fmtMin = Number.isInteger(scaleMin) ? scaleMin : scaleMin.toFixed(2);
+      const fmtMax = Number.isInteger(scaleMax) ? scaleMax : scaleMax.toFixed(2);
+      captionEl.textContent = `Bars are scaled from ${fmtMin} to ${fmtMax} ${curr} to show the differences.`;
+    }
+
     function setupHistoryAndCalculators() {
       const sourceSelect = document.getElementById('search-source');
       const dateInput = document.getElementById('search-datetime');
@@ -503,24 +617,29 @@
       };
 
       const runMovingAverage = () => {
-        const peErrEl = document.getElementById('pe-error-msg');
-        peErrEl.textContent = '';
+        const curr = currencySelect.value;
+        const period = parseInt(maPeriodInput.value, 10) || 1;
+        document.getElementById('ma-header-meta').textContent = `Period ${period} · ${curr}`;
+        document.getElementById('ma-latest-curr').textContent = curr;
+
         try {
           const values = maValuesInput.value
             .split(',')
             .map(s => parseFloat(s.trim()))
             .filter(n => !Number.isNaN(n));
-          const period = parseInt(maPeriodInput.value, 10);
+
+          renderInputPills(values);
+
           const smaArr = movingAverage(values, period).map(v => Number(v.toFixed(4)));
           const latestSma = smaArr[smaArr.length - 1];
-          const curr = currencySelect.value;
 
-          document.getElementById('ma-latest').textContent = formatCurrencyValue(latestSma, curr);
-          document.getElementById('ma-series').textContent = `[${smaArr.join(', ')}]`;
+          document.getElementById('ma-latest-big').textContent = latestSma.toFixed(4);
+          renderSmaBarChart(smaArr, curr);
           peObservedInput.value = latestSma.toFixed(4);
         } catch (err) {
-          document.getElementById('ma-latest').textContent = 'Error';
-          document.getElementById('ma-series').textContent = err.message;
+          document.getElementById('ma-latest-big').textContent = 'Error';
+          document.getElementById('sma-bars-container').innerHTML =
+            `<div class="text-xs text-rose-400">${err.message}</div>`;
         }
       };
 
@@ -565,13 +684,18 @@
         runMovingAverage();
       });
 
-      document.getElementById('btn-calc-ma').addEventListener('click', runMovingAverage);
+      document.getElementById('btn-calc-ma').addEventListener('click', () => {
+        runMovingAverage();
+        runPercentageError();
+      });
+
       document.getElementById('btn-use-matched-actual').addEventListener('click', () => {
         if (matchedUsdValue !== null) {
           peActualInput.value = convertUsdToCurrency(matchedUsdValue, currencySelect.value).toFixed(4);
           runPercentageError();
         }
       });
+
       document.getElementById('btn-calc-pe').addEventListener('click', runPercentageError);
 
       syncDateInputMode();
