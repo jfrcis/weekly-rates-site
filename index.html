@@ -67,11 +67,12 @@
     <section class="card p-6">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div>
-          <div class="flex items-center gap-3">
+          <div class="flex flex-wrap items-center gap-3">
             <h2 id="chart-title" class="text-lg font-semibold">SOL / USD — 24-Hour Price History</h2>
             <span id="hover-readout" class="text-xs font-mono text-emerald-400"></span>
+            <span id="chart-click-toast" class="hidden text-xs font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded"></span>
           </div>
-          <p class="text-xs text-slate-400">Hover across the chart to see exact 24h time and price.</p>
+          <p class="text-xs text-slate-400">Hover to inspect 24h time and price — <span class="text-emerald-400">click any dot</span> to add its value to Moving Average.</p>
         </div>
         <div class="flex gap-1.5">
           <button data-days="1" onclick="setRange(1)" class="range-btn px-3 py-1 rounded text-xs font-medium bg-purple-600 text-white">1D</button>
@@ -80,7 +81,7 @@
           <button data-days="90" onclick="setRange(90)" class="range-btn px-3 py-1 rounded text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">90D</button>
         </div>
       </div>
-      <div id="price-chart" class="w-full h-80 rounded-lg overflow-hidden"></div>
+      <div id="price-chart" class="w-full h-80 rounded-lg overflow-hidden cursor-crosshair"></div>
     </section>
 
     <!-- Historical Record Search (Date/Time + Currency) & Moving Average / % Error Calculator -->
@@ -88,7 +89,7 @@
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 border-b border-slate-800 pb-4">
         <div>
           <h2 class="text-lg font-semibold">SOL History Search & Moving Average Calculator</h2>
-          <p class="text-xs text-slate-400">Backtrack historical SOL prices by date/time and currency, then feed into <code class="text-emerald-400">movingAverage</code> and <code class="text-purple-400">percentageError</code>.</p>
+          <p class="text-xs text-slate-400">Backtrack historical SOL prices by date/time and currency, or click any point on the chart above to feed into <code class="text-emerald-400">movingAverage</code>.</p>
         </div>
         <div class="flex items-center gap-2">
           <label for="search-currency" class="text-xs text-slate-400">Currency:</label>
@@ -294,6 +295,8 @@
     let fxRatesFromUsd = { USD: 1 };
     let matchedUsdValue = null;
     let maValuesList = [];
+    let onChartValuePicked = null;
+    let clickToastTimer = null;
 
     function getCurrencyRate(code) {
       return fxRatesFromUsd[code] || 1;
@@ -406,6 +409,17 @@
       document.getElementById('sol-mcap').textContent = `MCap: ${formatCompactUsd(asset.marketCapUsd)}${asset.rank ? ` (Rank #${asset.rank})` : ''}`;
     }
 
+    function showChartClickToast(text) {
+      const toast = document.getElementById('chart-click-toast');
+      if (!toast) return;
+      toast.textContent = text;
+      toast.classList.remove('hidden');
+      if (clickToastTimer) clearTimeout(clickToastTimer);
+      clickToastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2400);
+    }
+
     function setupChart() {
       const container = document.getElementById('price-chart');
       chartInstance = LightweightCharts.createChart(container, {
@@ -451,6 +465,14 @@
         readout.textContent = `${timeStr}  •  ${price}`;
       });
 
+      chartInstance.subscribeClick((param) => {
+        if (!param.time || !param.seriesData.has(areaSeries)) return;
+        const point = param.seriesData.get(areaSeries);
+        if (typeof point.value === 'number' && typeof onChartValuePicked === 'function') {
+          onChartValuePicked(point.value);
+        }
+      });
+
       setRange(intradayHistory.length ? 1 : 30);
     }
 
@@ -482,7 +504,7 @@
       countEl.textContent = `${values.length} added`;
 
       if (!values.length) {
-        container.innerHTML = '<span class="text-xs text-zinc-500">No values added yet. Type a number or click Load History.</span>';
+        container.innerHTML = '<span class="text-xs text-zinc-500">No values added yet. Click any dot on the chart above, type a number, or click Load History.</span>';
         return;
       }
 
@@ -659,6 +681,15 @@
           document.getElementById('sma-bars-container').innerHTML =
             `<div class="text-xs text-zinc-400">${err.message === 'Invalid period' ? `Add at least ${period} value${period === 1 ? '' : 's'} for Period ${period}.` : err.message}</div>`;
         }
+      };
+
+      onChartValuePicked = (usdPrice) => {
+        const curr = currencySelect.value;
+        const convertedVal = Number(convertUsdToCurrency(usdPrice, curr).toFixed(4));
+        maValuesList = [...maValuesList, convertedVal];
+        runMovingAverage();
+        runPercentageError();
+        showChartClickToast(`+ Added ${convertedVal} ${curr} to Moving Average`);
       };
 
       const addValuesFromInput = () => {
