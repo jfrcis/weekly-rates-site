@@ -86,13 +86,17 @@
 
     <!-- Historical Record Search (Date/Time + Currency) & Moving Average / % Error Calculator -->
     <section class="card p-6 space-y-6">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 border-b border-slate-800 pb-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 border-b border-slate-800 pb-4">
         <div>
           <h2 class="text-lg font-semibold">SOL History Search & Moving Average Calculator</h2>
           <p class="text-xs text-slate-400">Backtrack historical SOL prices by date/time and currency, or click any point on the chart above to feed into <code class="text-emerald-400">movingAverage</code>.</p>
         </div>
-        <div class="flex items-center gap-2">
-          <label for="search-currency" class="text-xs text-slate-400">Currency:</label>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-export-csv" type="button"
+            class="bg-emerald-600 hover:bg-emerald-500 text-slate-950 text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+            Export to Excel (.CSV)
+          </button>
+          <label for="search-currency" class="text-xs text-slate-400 ml-1">Currency:</label>
           <select id="search-currency" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-semibold text-white">
             <option value="USD">USD</option>
             <option value="PHP">PHP</option>
@@ -591,6 +595,32 @@
       captionEl.textContent = `Bars are scaled from ${fmtMin} to ${fmtMax} ${curr} to show the differences.`;
     }
 
+    function exportSolanaToExcelCsv() {
+      const curr = document.getElementById('search-currency')?.value || 'USD';
+      const sourceMode = document.getElementById('search-source')?.value || 'daily';
+      const source = sourceMode === 'intraday' && intradayHistory.length ? intradayHistory : fullHistory;
+
+      const rows = [['Time_Or_Date', `Price_${curr}`, 'Price_USD']];
+      source.forEach((pt) => {
+        const label = typeof pt.time === 'number'
+          ? new Date(pt.time * 1000).toISOString()
+          : String(pt.time);
+        const converted = convertUsdToCurrency(pt.value, curr).toFixed(4);
+        rows.push([label, converted, pt.value.toFixed(4)]);
+      });
+
+      const csvString = rows.map((r) => r.join(',')).join('\r\n');
+      const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `solana-${sourceMode}-${curr.toLowerCase()}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
     function setupHistoryAndCalculators() {
       const sourceSelect = document.getElementById('search-source');
       const dateInput = document.getElementById('search-datetime');
@@ -739,6 +769,7 @@
         }
       };
 
+      document.getElementById('btn-export-csv').addEventListener('click', exportSolanaToExcelCsv);
       document.getElementById('btn-add-value').addEventListener('click', addValuesFromInput);
       maAddInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
