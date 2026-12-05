@@ -1,73 +1,147 @@
-const fs = require('fs');
-const path = require('path');
+import fs from 'node:fs/promises';
+import path from 'node:path';
 
-const OUTPUT_PATH = path.join(__dirname, '..', 'rates.json');
+const OUT_FILE = path.resolve('rates.json');
+const JAN_1_2026_SEC = Math.floor(new Date('2026-01-01T00:00:00Z').getTime() / 1000);
 
-async function updateDailySolana() {
-  console.log('Starting daily Solana market & chart sync...');
-
-  const [marketRes, hist90dRes, hist1dRes] = await Promise.all([
-    fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=solana&sparkline=false&price_change_percentage=24h,7d'),
-    fetch('https://api.coingecko.com/api/v3/coins/solana/market_chart?vs_currency=usd&days=90&interval=daily'),
-    fetch('https://api.coingecko.com/api/v3/coins/solana/market_chart?vs_currency=usd&days=1')
-  ]);
-
-  if (!marketRes.ok || !hist90dRes.ok || !hist1dRes.ok) {
-    throw new Error(`CoinGecko API failed: markets=${marketRes.status}, 90d=${hist90dRes.status}, 1d=${hist1dRes.status}`);
-  }
-
-  const marketRaw = await marketRes.json();
-  const hist90dRaw = await hist90dRes.json();
-  const hist1dRaw = await hist1dRes.json();
-
-  const sol = marketRaw[0];
-  if (!sol) {
-    throw new Error('Solana market data missing from response.');
-  }
-
-  // 90-day daily closing prices (YYYY-MM-DD)
-  const dedupedDaily = new Map();
-  (hist90dRaw.prices || []).forEach(([ts, price]) => {
-    const day = new Date(ts).toISOString().split('T')[0];
-    dedupedDaily.set(day, Number(price.toFixed(4)));
-  });
-  const history = Array.from(dedupedDaily, ([time, value]) => ({ time, value }));
-
-  // 24-hour intraday prices (UNIX timestamps in seconds for Lightweight Charts)
-  const dedupedIntraday = new Map();
-  (hist1dRaw.prices || []).forEach(([ts, price]) => {
-    const unixSec = Math.floor(ts / 1000);
-    dedupedIntraday.set(unixSec, Number(price.toFixed(4)));
-  });
-  const history1d = Array.from(dedupedIntraday, ([time, value]) => ({ time, value }));
-
-  const now = new Date();
-  const nextDay = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-
-  const snapshot = {
-    updatedAt: now.toISOString(),
-    nextUpdateAt: nextDay.toISOString(),
-    asset: {
-      symbol: 'SOL',
-      name: 'Solana',
-      priceUsd: Number(sol.current_price),
-      change24hPct: Number((sol.price_change_percentage_24h || 0).toFixed(2)),
-      change7dPct: Number((sol.price_change_percentage_7d_in_currency || 0).toFixed(2)),
-      high24hUsd: Number(sol.high_24h || 0),
-      low24hUsd: Number(sol.low_24h || 0),
-      volume24hUsd: Math.round(Number(sol.total_volume || 0)),
-      marketCapUsd: Math.round(Number(sol.market_cap || 0)),
-      rank: sol.market_cap_rank || null
-    },
-    history,
-    history1d
-  };
-
-  fs.writeFileSync(OUTPUT_PATH, JSON.stringify(snapshot, null, 2));
-  console.log(`Saved ${history.length} daily points & ${history1d.length} intraday points to ${OUTPUT_PATH}`);
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-updateDailySolana().catch(err => {
-  console.error(err);
+function toUtcDateStr(ms) {
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+function buildDailySeriesFromPrices(prices) {
+  const byDay = new Map();
+  for (const [tsMs, price] of prices || []) {
+    if (typeof price !== 'number' || Number.isNaN(price)) continue;
+    const dayStr = toUtcDateStr(tsMs);
+    byDay.set(dayStr, Number(price.toFixed(6)));
+  }
+  return Array.from(byDay.entries())
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([time, value]) => ({ time, value }));
+}
+
+async function fetchJsonWithRetry(url, maxRetries = 4) {
+  let attempt = 0;
+  while (attempt <= maxRetries) {
+    try {
+      const res = await fetch(url, {
+        headers: {
+          Accept: 'application/json',
+          'User-Agent': 'solana-daily-tracker/1.0'
+        }
+      });
+
+      if (res.status === 429 || res.status >= 500) {
+        if (attempt === maxRetries) {
+          throw new Error(`Request failed (${res.status}) after ${maxRetries + 1} attempts for ${url}`);
+        }
+        const retryAfterHeader = res.headers.get('retry-after');
+        const retryAfterSec = retryAfterHeader ? Number(retryAfterHeader) : NaN;
+        const waitMs = !Number.isNaN(retryAfterSec) && retryAfterSec > 0
+          ? Math.min(retryAfterSec * 1000, 30000)
+          : Math.min(2000 * (2 ** attempt) + Math.floor(Math.random() * 500), 25000);
+
+        console.warn(`Received ${res.status} for ${url}. Retrying in ${waitMs}ms (attempt ${attempt + 1}/${maxRetries})...`);
+        await sleep(waitMs);
+        attempt++;
+        continue;
+      }
+
+      if (!res.ok) {
+        throw new Error(`Request failed (${res.status}) for ${url}`);
+      }
+
+      return res.json();
+    } catch (err) {
+      if (attempt === maxRetries) {
+        throw err;
+      }
+      const waitMs = Math.min(2000 * (2 ** attempt) + Math.floor(Math.random() * 500), 25000);
+      console.warn(`Fetch error (${err.message}). Retrying in ${waitMs}ms...`);
+      await sleep(waitMs);
+      attempt++;
+    }
+  }
+}
+
+async function loadExistingSnapshot() {
+  try {
+    const raw = await fs.readFile(OUT_FILE, 'utf8');
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+async function main() {
+  const existing = await loadExistingSnapshot();
+  const nowSec = Math.floor(Date.now() / 1000);
+
+  const marketsData = await fetchJsonWithRetry(
+    'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=solana&price_change_percentage=24h,7d'
+  );
+  await sleep(1200);
+
+  const ytdRangeData = await fetchJsonWithRetry(
+    `https://api.coingecko.com/api/v3/coins/solana/market_chart/range?vs_currency=usd&from=${JAN_1_2026_SEC}&to=${nowSec}`
+  );
+  await sleep(1200);
+
+  const oneDayData = await fetchJsonWithRetry(
+    'https://api.coingecko.com/api/v3/coins/solana/market_chart?vs_currency=usd&days=1'
+  );
+
+  const coin = Array.isArray(marketsData) ? marketsData[0] : null;
+  if (!coin) {
+    throw new Error('No Solana market data returned');
+  }
+
+  const history = buildDailySeriesFromPrices(ytdRangeData.prices);
+  const history1d = (oneDayData.prices || [])
+    .filter(([tsMs, price]) => typeof tsMs === 'number' && typeof price === 'number')
+    .map(([tsMs, price]) => ({
+      time: Math.floor(tsMs / 1000),
+      value: Number(price.toFixed(6))
+    }));
+
+  const nowDate = new Date();
+  const nowIso = nowDate.toISOString();
+  const nextDayUtc = new Date(Date.UTC(
+    nowDate.getUTCFullYear(),
+    nowDate.getUTCMonth(),
+    nowDate.getUTCDate() + 1,
+    0, 0, 0
+  )).toISOString();
+
+  const snapshot = {
+    updatedAt: nowIso,
+    nextUpdateAt: nextDayUtc,
+    asset: {
+      id: coin.id,
+      symbol: coin.symbol?.toUpperCase() || 'SOL',
+      name: coin.name || 'Solana',
+      priceUsd: coin.current_price,
+      change24hPct: coin.price_change_percentage_24h ?? 0,
+      change7dPct: coin.price_change_percentage_7d_in_currency ?? 0,
+      low24hUsd: coin.low_24h ?? coin.current_price,
+      high24hUsd: coin.high_24h ?? coin.current_price,
+      volume24hUsd: coin.total_volume ?? 0,
+      marketCapUsd: coin.market_cap ?? 0,
+      rank: coin.market_cap_rank ?? null
+    },
+    history: history.length ? history : (existing?.history || []),
+    history1d: history1d.length ? history1d : (existing?.history1d || [])
+  };
+
+  await fs.writeFile(OUT_FILE, `${JSON.stringify(snapshot, null, 2)}\n`, 'utf8');
+  console.log(`Saved ${snapshot.history.length} daily records (first: ${snapshot.history[0]?.time || 'N/A'}) and ${snapshot.history1d.length} 1D points.`);
+}
+
+main().catch((err) => {
+  console.error('Failed to update rates.json:', err);
   process.exit(1);
 });
