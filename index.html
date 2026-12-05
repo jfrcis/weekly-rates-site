@@ -317,12 +317,13 @@
     }
 
     function convertUsdToCurrency(usdAmount, code) {
-      return usdAmount * getCurrencyRate(code);
+      return Number(usdAmount || 0) * getCurrencyRate(code);
     }
 
     function formatCurrencyValue(amount, code) {
+      const safe = Number(amount || 0);
       const decimals = code === 'JPY' ? 2 : 4;
-      return `${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: decimals })} ${code}`;
+      return `${safe.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: decimals })} ${code}`;
     }
 
     function format24hTime(unixSec) {
@@ -361,63 +362,88 @@
       let snapshot;
       try {
         const res = await fetch(`./rates.json?t=${Date.now()}`);
-        if (!res.ok) throw new Error('rates.json not found');
+        if (!res.ok) throw new Error(`rates.json HTTP ${res.status}`);
         snapshot = await res.json();
       } catch (err) {
         console.error('Failed to load Solana snapshot:', err);
+        document.getElementById('last-updated').textContent = 'Unavailable';
+        document.getElementById('next-updated').textContent = 'Check rates.json';
         return;
       }
 
-      if (!snapshot.asset) {
-        document.getElementById('sol-price').textContent = 'Run workflow to sync';
-        return;
-      }
+      fullHistory = Array.isArray(snapshot?.history) ? snapshot.history : [];
+      intradayHistory = Array.isArray(snapshot?.history1d) ? snapshot.history1d : [];
 
-      solPriceUsd = snapshot.asset.priceUsd;
-      fullHistory = snapshot.history || [];
-      intradayHistory = snapshot.history1d || [];
+      const fallbackPrice =
+        snapshot?.asset?.priceUsd ??
+        fullHistory[fullHistory.length - 1]?.value ??
+        intradayHistory[intradayHistory.length - 1]?.value ??
+        0;
+
+      solPriceUsd = Number(fallbackPrice) || 0;
 
       renderTimestamps(snapshot);
-      renderMetrics(snapshot.asset);
+      renderMetrics({
+        priceUsd: solPriceUsd,
+        change24hPct: snapshot?.asset?.change24hPct ?? 0,
+        change7dPct: snapshot?.asset?.change7dPct ?? 0,
+        low24hUsd: snapshot?.asset?.low24hUsd ?? solPriceUsd,
+        high24hUsd: snapshot?.asset?.high24hUsd ?? solPriceUsd,
+        volume24hUsd: snapshot?.asset?.volume24hUsd ?? 0,
+        marketCapUsd: snapshot?.asset?.marketCapUsd ?? 0,
+        rank: snapshot?.asset?.rank ?? null
+      });
       setupConverter();
       setupChart();
       setupHistoryAndCalculators();
     }
 
     function renderTimestamps(snapshot) {
-      const fmt = (iso) => new Date(iso).toLocaleString([], {
-        year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false
-      });
-      document.getElementById('last-updated').textContent = fmt(snapshot.updatedAt);
-      document.getElementById('next-updated').textContent = fmt(snapshot.nextUpdateAt);
+      const fmt = (iso) => {
+        if (!iso) return '--';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return String(iso);
+        return d.toLocaleString([], {
+          year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false
+        });
+      };
+      document.getElementById('last-updated').textContent = fmt(snapshot?.updatedAt);
+      document.getElementById('next-updated').textContent = fmt(snapshot?.nextUpdateAt);
     }
 
     function formatBadge(pct, label = '24h') {
-      const isPos = pct >= 0;
+      const safePct = Number(pct) || 0;
+      const isPos = safePct >= 0;
       const color = isPos ? 'text-emerald-400 bg-emerald-400/10' : 'text-rose-400 bg-rose-400/10';
       const sign = isPos ? '+' : '';
-      return `<span class="inline-block text-xs font-semibold px-2 py-0.5 rounded ${color}">${sign}${pct.toFixed(2)}% (${label})</span>`;
+      return `<span class="inline-block text-xs font-semibold px-2 py-0.5 rounded ${color}">${sign}${safePct.toFixed(2)}% (${label})</span>`;
     }
 
     function formatCompactUsd(num) {
-      if (!num) return '--';
-      if (num >= 1e9) return `$${(num / 1e9).toFixed(2)}B`;
-      if (num >= 1e6) return `$${(num / 1e6).toFixed(2)}M`;
-      return `$${num.toLocaleString()}`;
+      const n = Number(num) || 0;
+      if (!n) return '--';
+      if (n >= 1e9) return `$${(n / 1e9).toFixed(2)}B`;
+      if (n >= 1e6) return `$${(n / 1e6).toFixed(2)}M`;
+      return `$${n.toLocaleString()}`;
     }
 
     function renderMetrics(asset) {
+      const price = Number(asset.priceUsd) || 0;
+      const pct7d = Number(asset.change7dPct) || 0;
+      const low24 = Number(asset.low24hUsd) || price;
+      const high24 = Number(asset.high24hUsd) || price;
+
       document.getElementById('sol-price').textContent =
-        `$${asset.priceUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        `$${price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
       document.getElementById('sol-24h-badge').innerHTML = formatBadge(asset.change24hPct, '24h');
 
-      const isPos7d = asset.change7dPct >= 0;
+      const isPos7d = pct7d >= 0;
       const el7d = document.getElementById('sol-7d-change');
-      el7d.textContent = `${isPos7d ? '+' : ''}${asset.change7dPct.toFixed(2)}%`;
+      el7d.textContent = `${isPos7d ? '+' : ''}${pct7d.toFixed(2)}%`;
       el7d.className = `text-2xl font-bold mt-2 ${isPos7d ? 'text-emerald-400' : 'text-rose-400'}`;
 
       document.getElementById('sol-range').textContent =
-        `$${asset.low24hUsd.toFixed(2)} – $${asset.high24hUsd.toFixed(2)}`;
+        `$${low24.toFixed(2)} – $${high24.toFixed(2)}`;
 
       document.getElementById('sol-volume').textContent = `${formatCompactUsd(asset.volume24hUsd)} Vol`;
       document.getElementById('sol-mcap').textContent = `MCap: ${formatCompactUsd(asset.marketCapUsd)}${asset.rank ? ` (Rank #${asset.rank})` : ''}`;
@@ -474,7 +500,7 @@
           return;
         }
         const point = param.seriesData.get(areaSeries);
-        const price = typeof point.value === 'number' ? `$${point.value.toFixed(2)}` : '';
+        const price = typeof point?.value === 'number' ? `$${point.value.toFixed(2)}` : '';
         const timeStr = typeof param.time === 'number' ? format24hDateTime(param.time) : String(param.time);
         readout.textContent = `${timeStr}  •  ${price}`;
       });
@@ -482,7 +508,7 @@
       chartInstance.subscribeClick((param) => {
         if (!param.time || !param.seriesData.has(areaSeries)) return;
         const point = param.seriesData.get(areaSeries);
-        if (typeof point.value === 'number' && typeof onChartValuePicked === 'function') {
+        if (typeof point?.value === 'number' && typeof onChartValuePicked === 'function') {
           onChartValuePicked(point.value);
         }
       });
@@ -529,10 +555,11 @@
         }
       });
 
-      setRange(intradayHistory.length ? 1 : 30);
+      setRange(intradayHistory.length ? 1 : 365);
     }
 
     window.setRange = (days) => {
+      if (!chartInstance || !areaSeries) return;
       document.getElementById('btn-chart-date').className =
         'px-3 py-1 rounded text-xs font-medium bg-slate-800 text-emerald-300 border border-slate-700 hover:bg-slate-700 transition';
       document.getElementById('chart-title').textContent =
@@ -664,7 +691,7 @@
           ? new Date(pt.time * 1000).toISOString()
           : String(pt.time);
         const converted = convertUsdToCurrency(pt.value, curr).toFixed(4);
-        rows.push([label, converted, pt.value.toFixed(4)]);
+        rows.push([label, converted, Number(pt.value).toFixed(4)]);
       });
 
       const csvString = rows.map((r) => r.join(',')).join('\r\n');
@@ -899,4 +926,13 @@
         usdInput.value = !isNaN(sol) ? (sol * solPriceUsd).toFixed(2) : '';
       });
 
-      usd
+      usdInput.addEventListener('input', () => {
+        const usd = parseFloat(usdInput.value);
+        solInput.value = !isNaN(usd) && solPriceUsd > 0 ? (usd / solPriceUsd).toFixed(6) : '';
+      });
+    }
+
+    initSolanaHub();
+  </script>
+</body>
+</html>
