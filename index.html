@@ -93,75 +93,39 @@
       <div id="price-chart" class="w-full h-80 rounded-lg overflow-hidden cursor-crosshair"></div>
     </section>
 
-    <!-- Positioning, Momentum & Trend Analytics -->
+    <!-- Momentum & Trend Signals (4 Key Metrics) -->
     <section class="card p-6 space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
         <div>
-          <h2 class="text-lg font-semibold">Positioning, Momentum & Trend Signals</h2>
+          <h2 class="text-lg font-semibold">Momentum & Trend Signals</h2>
           <p class="text-xs text-slate-400">Calculated from active SOL history in your selected currency and included in Excel (.CSV) export.</p>
         </div>
         <span id="analytics-curr-badge" class="text-xs font-mono px-2.5 py-1 rounded bg-slate-900 border border-slate-700 text-emerald-400 self-start sm:self-auto">USD</span>
       </div>
 
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
-        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
-          <div class="text-[11px] text-slate-400 uppercase tracking-wider">Long position</div>
-          <div id="m-long-pos" class="text-lg font-bold font-mono text-emerald-400 mt-1">--</div>
-        </div>
-
-        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
-          <div class="text-[11px] text-slate-400 uppercase tracking-wider">Short position</div>
-          <div id="m-short-pos" class="text-lg font-bold font-mono text-rose-400 mt-1">--</div>
-        </div>
-
-        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
-          <div class="text-[11px] text-slate-400 uppercase tracking-wider">Open internet</div>
-          <div id="m-open-interest" class="text-lg font-bold font-mono text-sky-400 mt-1">--</div>
-        </div>
-
-        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
-          <div class="text-[11px] text-slate-400 uppercase tracking-wider">Net positions</div>
-          <div id="m-net-pos" class="text-lg font-bold font-mono text-slate-100 mt-1">--</div>
-        </div>
-
-        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
-          <div class="text-[11px] text-slate-400 uppercase tracking-wider">Over all net</div>
-          <div id="m-overall-net" class="text-lg font-bold font-mono text-slate-100 mt-1">--</div>
-        </div>
-
-        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
           <div class="text-[11px] text-slate-400 uppercase tracking-wider">MOMENTUM</div>
-          <div id="m-momentum" class="text-lg font-bold font-mono text-purple-300 mt-1">--</div>
+          <div id="m-momentum" class="text-xl font-bold font-mono text-purple-300 mt-1">--</div>
+          <div class="text-[11px] text-slate-500 mt-1">5-step price change</div>
         </div>
 
-        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
-          <div class="text-[11px] text-slate-400 uppercase tracking-wider">Acceleration</div>
-          <div id="m-acceleration" class="text-lg font-bold font-mono text-amber-300 mt-1">--</div>
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
+          <div class="text-[11px] text-slate-400 uppercase tracking-wider">LONG TREND</div>
+          <div id="m-long-trend" class="text-xl font-bold mt-1">--</div>
+          <div class="text-[11px] text-slate-500 mt-1">Price vs. 30-day average</div>
         </div>
 
-        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
-          <div class="text-[11px] text-slate-400 uppercase tracking-wider">Trend slope</div>
-          <div id="m-trend-slope" class="text-lg font-bold font-mono text-teal-300 mt-1">--</div>
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
+          <div class="text-[11px] text-slate-400 uppercase tracking-wider">SHORT TREND</div>
+          <div id="m-short-trend" class="text-xl font-bold mt-1">--</div>
+          <div class="text-[11px] text-slate-500 mt-1">7-day vs. 30-day average</div>
         </div>
 
-        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
-          <div class="text-[11px] text-slate-400 uppercase tracking-wider">Long trend</div>
-          <div id="m-long-trend" class="text-base font-bold mt-1">--</div>
-        </div>
-
-        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
-          <div class="text-[11px] text-slate-400 uppercase tracking-wider">Short trend</div>
-          <div id="m-short-trend" class="text-base font-bold mt-1">--</div>
-        </div>
-
-        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
-          <div class="text-[11px] text-slate-400 uppercase tracking-wider">Strength type</div>
-          <div id="m-strength-type" class="text-base font-bold text-emerald-300 mt-1">--</div>
-        </div>
-
-        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
-          <div class="text-[11px] text-slate-400 uppercase tracking-wider">Percentile rank</div>
-          <div id="m-percentile-rank" class="text-lg font-bold font-mono text-indigo-300 mt-1">--</div>
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
+          <div class="text-[11px] text-slate-400 uppercase tracking-wider">PERCENTILE RANK</div>
+          <div id="m-percentile-rank" class="text-xl font-bold font-mono text-indigo-300 mt-1">--</div>
+          <div class="text-[11px] text-slate-500 mt-1">Position in YTD range</div>
         </div>
       </div>
     </section>
@@ -371,21 +335,6 @@
       return result;
     }
 
-    function linearRegressionSlope(values) {
-      const n = values.length;
-      if (n < 2) return 0;
-      let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
-      for (let i = 0; i < n; i++) {
-        const y = Number(values[i]);
-        sumX += i;
-        sumY += y;
-        sumXY += i * y;
-        sumXX += i * i;
-      }
-      const denom = n * sumXX - sumX * sumX;
-      return denom === 0 ? 0 : (n * sumXY - sumX * sumY) / denom;
-    }
-
     function computePercentileRank(values, latestVal) {
       if (!values.length) return 0;
       const belowOrEqual = values.filter(v => v <= latestVal).length;
@@ -393,8 +342,6 @@
     }
 
     let solPriceUsd = 0;
-    let volume24hUsd = 0;
-    let marketCapUsd = 0;
     let fullHistory = [];
     let intradayHistory = [];
     let chartInstance = null;
@@ -476,8 +423,6 @@
         0;
 
       solPriceUsd = Number(fallbackPrice) || 0;
-      volume24hUsd = Number(snapshot?.asset?.volume24hUsd) || 0;
-      marketCapUsd = Number(snapshot?.asset?.marketCapUsd) || 0;
 
       renderTimestamps(snapshot);
       renderMetrics({
@@ -486,8 +431,8 @@
         change7dPct: snapshot?.asset?.change7dPct ?? 0,
         low24hUsd: snapshot?.asset?.low24hUsd ?? solPriceUsd,
         high24hUsd: snapshot?.asset?.high24hUsd ?? solPriceUsd,
-        volume24hUsd,
-        marketCapUsd,
+        volume24hUsd: snapshot?.asset?.volume24hUsd ?? 0,
+        marketCapUsd: snapshot?.asset?.marketCapUsd ?? 0,
         rank: snapshot?.asset?.rank ?? null
       });
       setupConverter();
@@ -556,54 +501,12 @@
       }
 
       const convertedSeries = seriesUsd.map(v => convertUsdToCurrency(v, curr));
-      const lookback = Math.min(14, convertedSeries.length);
-      const recent = convertedSeries.slice(-lookback);
-
-      let upSum = 0;
-      let downSum = 0;
-      const stepMomenta = [];
-
-      for (let i = 1; i < convertedSeries.length; i++) {
-        const diff = convertedSeries[i] - convertedSeries[i - 1];
-        if (diff >= 0) upSum += diff;
-        else downSum += Math.abs(diff);
-        stepMomenta.push(diff);
-      }
-
-      const recentUp = recent.reduce((acc, val, idx, arr) => {
-        if (idx === 0) return 0;
-        const d = val - arr[idx - 1];
-        return acc + (d > 0 ? d : 0);
-      }, 0);
-
-      const recentDown = recent.reduce((acc, val, idx, arr) => {
-        if (idx === 0) return 0;
-        const d = val - arr[idx - 1];
-        return acc + (d < 0 ? Math.abs(d) : 0);
-      }, 0);
-
-      const longPosition = Number((recentUp || convertedSeries[convertedSeries.length - 1] * 0.5).toFixed(4));
-      const shortPosition = Number((recentDown || convertedSeries[convertedSeries.length - 1] * 0.5).toFixed(4));
-
-      const turnoverRatio = marketCapUsd > 0 ? (volume24hUsd / marketCapUsd) : 0.15;
       const latestPriceCurr = convertedSeries[convertedSeries.length - 1];
-      const openInternet = Number((latestPriceCurr * (1 + turnoverRatio * 10)).toFixed(4));
-
-      const netPositions = Number((longPosition - shortPosition).toFixed(4));
-      const overallNet = Number((upSum - downSum).toFixed(4));
 
       const momWindow = Math.min(5, convertedSeries.length - 1);
       const momentum = momWindow > 0
         ? Number((latestPriceCurr - convertedSeries[convertedSeries.length - 1 - momWindow]).toFixed(4))
         : 0;
-
-      const prevMomWindow = Math.min(5, convertedSeries.length - 2);
-      const prevMomentum = prevMomWindow > 0
-        ? convertedSeries[convertedSeries.length - 2] - convertedSeries[convertedSeries.length - 2 - prevMomWindow]
-        : 0;
-      const acceleration = Number((momentum - prevMomentum).toFixed(4));
-
-      const trendSlope = Number(linearRegressionSlope(recent).toFixed(4));
 
       const longWindow = Math.min(30, convertedSeries.length);
       const shortWindow = Math.min(7, convertedSeries.length);
@@ -612,53 +515,25 @@
 
       const longTrend = latestPriceCurr >= longAvg ? 'Bullish' : 'Bearish';
       const shortTrend = shortAvg >= longAvg ? 'Bullish' : 'Bearish';
-
-      let strengthType = 'Consolidating';
-      if (trendSlope > 0 && momentum > 0) {
-        strengthType = acceleration >= 0 ? 'Strong Bullish' : 'Moderate Bullish';
-      } else if (trendSlope < 0 && momentum < 0) {
-        strengthType = acceleration <= 0 ? 'Strong Bearish' : 'Moderate Bearish';
-      } else if (momentum > 0 || trendSlope > 0) {
-        strengthType = 'Recovering / Mixed';
-      } else if (momentum < 0 || trendSlope < 0) {
-        strengthType = 'Pullback / Mixed';
-      }
-
       const percentileRank = Number(computePercentileRank(convertedSeries, latestPriceCurr).toFixed(2));
 
-      document.getElementById('m-long-pos').textContent = longPosition.toFixed(4);
-      document.getElementById('m-short-pos').textContent = shortPosition.toFixed(4);
-      document.getElementById('m-open-interest').textContent = openInternet.toFixed(4);
-      document.getElementById('m-net-pos').textContent = `${netPositions >= 0 ? '+' : ''}${netPositions.toFixed(4)}`;
-      document.getElementById('m-overall-net').textContent = `${overallNet >= 0 ? '+' : ''}${overallNet.toFixed(4)}`;
       document.getElementById('m-momentum').textContent = `${momentum >= 0 ? '+' : ''}${momentum.toFixed(4)}`;
-      document.getElementById('m-acceleration').textContent = `${acceleration >= 0 ? '+' : ''}${acceleration.toFixed(4)}`;
-      document.getElementById('m-trend-slope').textContent = `${trendSlope >= 0 ? '+' : ''}${trendSlope.toFixed(4)}`;
 
       const longEl = document.getElementById('m-long-trend');
       longEl.textContent = longTrend;
-      longEl.className = `text-base font-bold mt-1 ${longTrend === 'Bullish' ? 'text-emerald-400' : 'text-rose-400'}`;
+      longEl.className = `text-xl font-bold mt-1 ${longTrend === 'Bullish' ? 'text-emerald-400' : 'text-rose-400'}`;
 
       const shortEl = document.getElementById('m-short-trend');
       shortEl.textContent = shortTrend;
-      shortEl.className = `text-base font-bold mt-1 ${shortTrend === 'Bullish' ? 'text-emerald-400' : 'text-rose-400'}`;
+      shortEl.className = `text-xl font-bold mt-1 ${shortTrend === 'Bullish' ? 'text-emerald-400' : 'text-rose-400'}`;
 
-      document.getElementById('m-strength-type').textContent = strengthType;
       document.getElementById('m-percentile-rank').textContent = `${percentileRank.toFixed(2)}%`;
 
       latestAnalyticsSummary = {
         currency: curr,
-        longPosition,
-        shortPosition,
-        openInternet,
-        netPositions,
-        overallNet,
         momentum,
-        acceleration,
-        trendSlope,
         longTrend,
         shortTrend,
-        strengthType,
         percentileRank
       };
     }
@@ -915,17 +790,9 @@
           'Time_Or_Date',
           `Price_${curr}`,
           'Price_USD',
-          'Long_Position',
-          'Short_Position',
-          'Open_Internet',
-          'Net_Positions',
-          'Over_All_Net',
           'MOMENTUM',
-          'Acceleration',
-          'Trend_Slope',
           'Long_Trend',
           'Short_Trend',
-          'Strength_Type',
           'Percentile_Rank'
         ]
       ];
@@ -941,20 +808,12 @@
                 label,
                 converted,
                 Number(pt.value).toFixed(4),
-                s.longPosition ?? '',
-                s.shortPosition ?? '',
-                s.openInternet ?? '',
-                s.netPositions ?? '',
-                s.overallNet ?? '',
                 s.momentum ?? '',
-                s.acceleration ?? '',
-                s.trendSlope ?? '',
                 s.longTrend ?? '',
                 s.shortTrend ?? '',
-                s.strengthType ?? '',
                 s.percentileRank !== undefined ? `${s.percentileRank}%` : ''
               ]
-            : [label, converted, Number(pt.value).toFixed(4), '', '', '', '', '', '', '', '', '', '', '', '']
+            : [label, converted, Number(pt.value).toFixed(4), '', '', '', '']
         );
       });
 
