@@ -551,8 +551,24 @@
 
     function setupChart() {
       const container = document.getElementById('price-chart');
+      if (!container || typeof LightweightCharts === 'undefined') return;
+
+      if (chartInstance) {
+        chartInstance.remove();
+        chartInstance = null;
+      }
+
       chartInstance = LightweightCharts.createChart(container, {
         autoSize: true,
+        localization: {
+          locale: navigator.language || 'en-US',
+          timeFormatter: (time) => {
+            if (typeof time === 'number') {
+              return format24hDateTime(time);
+            }
+            return String(time);
+          }
+        },
         layout: {
           background: { color: '#0b1120' },
           textColor: '#94a3b8'
@@ -574,6 +590,78 @@
           }
         }
       });
+
+      areaSeries = chartInstance.addSeries(LightweightCharts.AreaSeries, {
+        lineColor: '#14F195',
+        topColor: 'rgba(20, 241, 149, 0.30)',
+        bottomColor: 'rgba(153, 69, 255, 0.03)',
+        lineWidth: 2
+      });
+
+      const readout = document.getElementById('hover-readout');
+      chartInstance.subscribeCrosshairMove((param) => {
+        if (!param.time || !param.seriesData.has(areaSeries)) {
+          readout.textContent = '';
+          return;
+        }
+        const point = param.seriesData.get(areaSeries);
+        const price = typeof point?.value === 'number' ? `$${point.value.toFixed(2)}` : '';
+        const timeStr = typeof param.time === 'number' ? format24hDateTime(param.time) : String(param.time);
+        readout.textContent = `${timeStr}  •  ${price}`;
+      });
+
+      chartInstance.subscribeClick((param) => {
+        if (!param.time || !param.seriesData.has(areaSeries)) return;
+        const point = param.seriesData.get(areaSeries);
+        if (typeof point?.value === 'number' && typeof onChartValuePicked === 'function') {
+          onChartValuePicked(point.value);
+        }
+      });
+
+      const dateBtn = document.getElementById('btn-chart-date');
+      const datePicker = document.getElementById('chart-date-picker');
+      if (fullHistory.length && datePicker) {
+        datePicker.min = fullHistory[0].time;
+        datePicker.max = fullHistory[fullHistory.length - 1].time;
+        datePicker.value = fullHistory[fullHistory.length - 1].time;
+      }
+
+      dateBtn?.addEventListener('click', () => {
+        datePicker.classList.toggle('hidden');
+        if (!datePicker.classList.contains('hidden')) {
+          datePicker.focus();
+          if (typeof datePicker.showPicker === 'function') {
+            try { datePicker.showPicker(); } catch (_) {}
+          }
+        }
+      });
+
+      datePicker?.addEventListener('change', () => {
+        if (!datePicker.value || !fullHistory.length) return;
+        const targetDay = datePicker.value;
+        const idx = fullHistory.findIndex(pt => pt.time >= targetDay);
+        const resolvedIdx = idx >= 0 ? idx : fullHistory.length - 1;
+        const chosen = fullHistory[resolvedIdx];
+
+        document.querySelectorAll('.range-btn').forEach(btn => {
+          btn.className = 'range-btn px-3 py-1 rounded text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700';
+        });
+        dateBtn.className = 'px-3 py-1 rounded text-xs font-medium bg-emerald-600 text-slate-950 font-semibold';
+
+        chartInstance.applyOptions({
+          timeScale: { timeVisible: false, secondsVisible: false }
+        });
+        areaSeries.setData(fullHistory);
+        chartInstance.timeScale().scrollToPosition(resolvedIdx - (fullHistory.length - 1), false);
+        readout.textContent = `${chosen.time}  •  $${Number(chosen.value).toFixed(2)}`;
+
+        if (typeof onChartDatePicked === 'function') {
+          onChartDatePicked(chosen.time);
+        }
+      });
+
+      setRange(intradayHistory.length ? 1 : 365);
+    }
 
       areaSeries = chartInstance.addSeries(LightweightCharts.AreaSeries, {
         lineColor: '#14F195',
