@@ -164,7 +164,7 @@
           </select>
         </div>
         <div class="lg:col-span-4">
-          <label id="search-date-label" class="block text-xs text-slate-400 mb-1">Target Date (DD-MM-YYYY)</label>
+          <label id="search-date-label" class="block text-xs text-slate-400 mb-1">Target Date (YYYY-MM-DD)</label>
           <input id="search-datetime" type="date"
             class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500" />
         </div>
@@ -458,7 +458,7 @@
       const isPos = safePct >= 0;
       const color = isPos ? 'text-emerald-400 bg-emerald-400/10' : 'text-rose-400 bg-rose-400/10';
       const sign = isPos ? '+' : '';
-      return `<span class="inline-block text-xs font-semibold px-2 py-0.5 rounded color">{sign}safePct.toFixed(2)%({label})</span>`;
+      return `<span class="inline-block text-xs font-semibold px-2 py-0.5 rounded ${color}">${sign}${safePct.toFixed(2)}% (${label})</span>`;
     }
 
     function formatCompactUsd(num) {
@@ -481,16 +481,14 @@
 
       const isPos7d = pct7d >= 0;
       const el7d = document.getElementById('sol-7d-change');
-      el7d.textContent = `isPos7d?'+':''{pct7d.toFixed(2)}%`;
+      el7d.textContent = `${isPos7d ? '+' : ''}${pct7d.toFixed(2)}%`;
       el7d.className = `text-2xl font-bold mt-2 ${isPos7d ? 'text-emerald-400' : 'text-rose-400'}`;
 
       document.getElementById('sol-range').textContent =
-        `
-low24.toFixed(2)–
-{high24.toFixed(2)}`;
+        `$${low24.toFixed(2)} – $${high24.toFixed(2)}`;
 
       document.getElementById('sol-volume').textContent = `${formatCompactUsd(asset.volume24hUsd)} Vol`;
-      document.getElementById('sol-mcap').textContent = `MCap: formatCompactUsd(asset.marketCapUsd){asset.rank ? ` (Rank #${asset.rank})` : ''}`;
+      document.getElementById('sol-mcap').textContent = `MCap: ${formatCompactUsd(asset.marketCapUsd)}${asset.rank ? ` (Rank #${asset.rank})` : ''}`;
     }
 
     function updatePositioningAndTrendSignals(curr) {
@@ -519,7 +517,7 @@ low24.toFixed(2)–
       const shortTrend = shortAvg >= longAvg ? 'Bullish' : 'Bearish';
       const percentileRank = Number(computePercentileRank(convertedSeries, latestPriceCurr).toFixed(2));
 
-      document.getElementById('m-momentum').textContent = `momentum>=0?'+':''{momentum.toFixed(4)}`;
+      document.getElementById('m-momentum').textContent = `${momentum >= 0 ? '+' : ''}${momentum.toFixed(4)}`;
 
       const longEl = document.getElementById('m-long-trend');
       longEl.textContent = longTrend;
@@ -824,7 +822,7 @@ low24.toFixed(2)–
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `solana-sourceMode-{curr.toLowerCase()}.csv`;
+      link.download = `solana-${sourceMode}-${curr.toLowerCase()}.csv`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -901,7 +899,7 @@ low24.toFixed(2)–
         document.getElementById('ma-header-meta').textContent = `Period ${period} · ${curr}`;
         document.getElementById('ma-latest-curr').textContent = curr;
         document.getElementById('ma-latest-sub').textContent =
-          `Average of the last periodvalue{period === 1 ? '' : 's'} (green chips).`;
+          `Average of the last ${period} value${period === 1 ? '' : 's'} (green chips).`;
 
         renderValueChips(maValuesList, period, (removeIdx) => {
           maValuesList.splice(removeIdx, 1);
@@ -919,7 +917,7 @@ low24.toFixed(2)–
         } catch (err) {
           document.getElementById('ma-latest-big').textContent = '--';
           document.getElementById('sma-bars-container').innerHTML =
-            `<div class="text-xs text-zinc-400">${err.message === 'Invalid period' ? `Add at least periodvalue{period === 1 ? '' : 's'} for Period ${period}.` : err.message}</div>`;
+            `<div class="text-xs text-zinc-400">${err.message === 'Invalid period' ? `Add at least ${period} value${period === 1 ? '' : 's'} for Period ${period}.` : err.message}</div>`;
         }
       };
 
@@ -1064,4 +1062,3 @@ low24.toFixed(2)–
   </script>
 </body>
 </html>
-
