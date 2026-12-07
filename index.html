@@ -550,53 +550,30 @@
     }
 
     function setupChart() {
-  const container = document.getElementById('chart-container');
-  if (!container || typeof LightweightCharts === 'undefined') return;
-
-  if (chartInstance) {
-    chartInstance.remove();
-    chartInstance = null;
-  }
-
-  chartInstance = LightweightCharts.createChart(container, {
-    autoSize: true,
-    localization: {
-      timeFormatter: (time) => {
-        if (typeof time === 'number') {
-          return format24hDateTime(time);
+      const container = document.getElementById('price-chart');
+      chartInstance = LightweightCharts.createChart(container, {
+        autoSize: true,
+        layout: {
+          background: { color: '#0b1120' },
+          textColor: '#94a3b8'
+        },
+        grid: {
+          vertLines: { color: '#1e293b' },
+          horzLines: { color: '#1e293b' }
+        },
+        rightPriceScale: { borderColor: '#1e293b' },
+        timeScale: {
+          borderColor: '#1e293b',
+          timeVisible: true,
+          secondsVisible: false,
+          tickMarkFormatter: (time) => {
+            if (typeof time === 'number') {
+              return format24hTime(time);
+            }
+            return String(time);
+          }
         }
-        return String(time);
-      }
-    },
-    layout: {
-      background: { color: '#0b1120' },
-      textColor: '#94a3b8'
-    },
-    grid: {
-      vertLines: { color: '#1e293b' },
-      horzLines: { color: '#1e293b' }
-    },
-    rightPriceScale: { borderColor: '#1e293b' },
-    timeScale: {
-      borderColor: '#1e293b',
-      timeVisible: true,
-      secondsVisible: false,
-      tickMarkFormatter: (time) => {
-        if (typeof time === 'number') {
-          return format24hTime(time);
-        }
-        return String(time);
-      }
-    }
-  });
-
-  lineSeries = chartInstance.addLineSeries({
-    color: '#10b981',
-    lineWidth: 2,
-    priceLineVisible: true,
-    lastValueVisible: true
-  });
-}
+      });
 
       areaSeries = chartInstance.addSeries(LightweightCharts.AreaSeries, {
         lineColor: '#14F195',
